@@ -1,0 +1,157 @@
+import type { UserAccount } from "@/types/academy";
+
+export interface AuthAdapter {
+  getCurrentUser(): UserAccount | null;
+  signInWithGoogle(params?: {
+    email?: string;
+    name?: string;
+    age?: number;
+    password?: string;
+    credential?: string;
+  }): Promise<UserAccount>;
+  signUpWithEmail(params: {
+    name: string;
+    username: string;
+    email: string;
+    age: number;
+    password: string;
+  }): Promise<UserAccount>;
+  signInWithEmail(params: {
+    email: string;
+    password: string;
+  }): Promise<UserAccount>;
+  signUpWithPhone(params: {
+    name: string;
+    username: string;
+    phone: string;
+    age: number;
+    password: string;
+  }): Promise<UserAccount>;
+  signInWithPhone(params: {
+    phone: string;
+    password: string;
+  }): Promise<UserAccount>;
+  signOut(): Promise<void>;
+}
+
+const AUTH_SESSION_KEY = "cga_auth_session_v2";
+const AUTH_TOKEN_KEY = "cga_auth_token_v2";
+
+function isBrowser(): boolean {
+  return typeof window !== "undefined";
+}
+
+function persistSession(user: UserAccount, token?: string) {
+  if (!isBrowser()) return;
+  window.localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(user));
+  if (token) {
+    window.localStorage.setItem(AUTH_TOKEN_KEY, token);
+  }
+}
+
+async function postUserAuth(payload: Record<string, unknown>): Promise<UserAccount> {
+  const res = await fetch("/api/user-auth", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = (await res.json()) as {
+    user?: UserAccount;
+    token?: string;
+    error?: string;
+  };
+  if (!res.ok || !data.user) {
+    throw new Error(data.error || "Authentication failed. Please try again.");
+  }
+  persistSession(data.user, data.token);
+  return data.user;
+}
+
+export class LocalAuthAdapter implements AuthAdapter {
+  getCurrentUser(): UserAccount | null {
+    if (!isBrowser()) return null;
+    const raw = window.localStorage.getItem(AUTH_SESSION_KEY);
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw) as UserAccount;
+    } catch {
+      return null;
+    }
+  }
+
+  async signInWithGoogle(params?: {
+    email?: string;
+    name?: string;
+    age?: number;
+    password?: string;
+    credential?: string;
+  }): Promise<UserAccount> {
+    if (!params?.credential && (!params?.email || !params?.password)) {
+      throw new Error(
+        "Gmail address and password are required to protect your account."
+      );
+    }
+    return postUserAuth({
+      action: "google_oauth",
+      credential: params?.credential,
+      email: params?.email,
+      name: params?.name,
+      age: params?.age,
+      password: params?.password,
+    });
+  }
+
+  async signUpWithEmail(params: {
+    name: string;
+    username: string;
+    email: string;
+    age: number;
+    password: string;
+  }): Promise<UserAccount> {
+    return postUserAuth({
+      action: "signup_email",
+      ...params,
+    });
+  }
+
+  async signInWithEmail(params: {
+    email: string;
+    password: string;
+  }): Promise<UserAccount> {
+    return postUserAuth({
+      action: "signin_email",
+      ...params,
+    });
+  }
+
+  async signUpWithPhone(params: {
+    name: string;
+    username: string;
+    phone: string;
+    age: number;
+    password: string;
+  }): Promise<UserAccount> {
+    return postUserAuth({
+      action: "signup_phone",
+      ...params,
+    });
+  }
+
+  async signInWithPhone(params: {
+    phone: string;
+    password: string;
+  }): Promise<UserAccount> {
+    return postUserAuth({
+      action: "signin_phone",
+      ...params,
+    });
+  }
+
+  async signOut(): Promise<void> {
+    if (!isBrowser()) return;
+    window.localStorage.removeItem(AUTH_SESSION_KEY);
+    window.localStorage.removeItem(AUTH_TOKEN_KEY);
+  }
+}
+
+export const defaultAuthAdapter: AuthAdapter = new LocalAuthAdapter();

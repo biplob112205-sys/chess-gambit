@@ -1,0 +1,104 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { ArrowRight, Download } from "lucide-react";
+import { EditorialBoard } from "@/components/chess/EditorialBoard";
+import { FREE_MINI_PDF, PDF_PLAYBOOKS } from "@/data/catalog";
+import { useAcademyStore } from "@/lib/store";
+
+export default function PdfCatalogPage() {
+  const { language, isUnlocked } = useAcademyStore();
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
+      <div className="border-b border-[#E5E2DA] pb-5">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-[#181715] sm:text-4xl">
+          {language === "bn" ? "গ্যাম্বিট PDF প্লেবুক" : "Gambit PDF Playbooks"}
+        </h1>
+        <p className="mt-1.5 max-w-xl text-sm text-[#4A4741]">
+          {language === "bn"
+            ? "প্রতিটি ট্র্যাপ, অ্যারো ডায়াগ্রাম ও PGN ফাইল একসাথে।"
+            : "Arrow-mapped trap guides and PGN files."}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        {PDF_PLAYBOOKS.map((pdf) => {
+          const unlocked = isUnlocked(pdf.id);
+          return (
+            <div
+              key={pdf.id}
+              className="chess-panel flex flex-col justify-between overflow-hidden rounded-2xl p-4 sm:p-5"
+            >
+              <div>
+                <div className="mb-3 flex items-center justify-between text-xs font-bold text-[#706B61]">
+                  <span>{pdf.badge}</span>
+                  <span className="font-mono-code">{pdf.pageCount}p</span>
+                </div>
+
+                <EditorialBoard
+                  id={`catalog-${pdf.slug}`}
+                  fen={pdf.coverFen}
+                  orientation={pdf.coverOrientation}
+                  arrows={pdf.coverArrows}
+                  hideNotation
+                />
+
+                <h2 className="font-display mt-4 text-lg font-bold text-[#181715]">
+                  {pdf.title[language]}
+                </h2>
+                <p className="mt-1 text-xs text-[#4A4741]">
+                  {pdf.tagline[language]}
+                </p>
+              </div>
+
+              <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#E5E2DA] pt-4">
+                {unlocked ? (
+                  <Link
+                    href="/library"
+                    className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#181715] text-xs font-bold text-white"
+                  >
+                    <Download className="h-4 w-4" />
+                    {language === "bn" ? "ভল্টে দেখুন" : "Open Vault"}
+                  </Link>
+                ) : (
+                  <>
+                    <span className="rounded-full bg-[#0F766E] px-3.5 py-1 font-mono-code text-sm font-bold text-white">
+                      ₹{pdf.priceInr}
+                    </span>
+                    <Link
+                      href={`/pdf/${pdf.slug}`}
+                      className="btn-chess-primary inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white"
+                    >
+                      <span>{language === "bn" ? "দেখুন" : "View"}</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="chess-panel flex flex-col items-start justify-between gap-3 rounded-2xl p-5 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-3">
+          <span className="rounded-full bg-[#ECFDF5] px-3 py-1 font-mono-code text-xs font-bold text-[#0F766E]">
+            FREE · ₹0
+          </span>
+          <h3 className="font-display text-base font-bold text-[#181715]">
+            {FREE_MINI_PDF.title[language]}
+          </h3>
+        </div>
+        <Link
+          href={`/pdf/${FREE_MINI_PDF.slug}`}
+          className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#181715] bg-white px-4 text-xs font-bold text-[#181715]"
+        >
+          <Download className="h-3.5 w-3.5" />
+          <span>{language === "bn" ? "ফ্রি ডাউনলোড" : "Grab Free PDF"}</span>
+        </Link>
+      </div>
+    </div>
+  );
+}

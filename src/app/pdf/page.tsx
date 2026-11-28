@@ -64,12 +64,20 @@ export default function PdfCatalogPage() {
                   </Link>
                 ) : (
                   <>
-                    <span className="rounded-full bg-[#0F766E] px-3.5 py-1 font-mono-code text-sm font-bold text-white">
-                      ₹{pdf.priceInr}
-                    </span>
+                    <div className="flex items-baseline gap-2">
+                      <span className="font-mono-code text-2xl font-bold text-[#0F172A]">
+                        ₹{pdf.priceInr}
+                      </span>
+                      <span className="font-mono-code text-xs text-[#94A3B8] line-through">
+                        ₹{pdf.originalPriceInr}
+                      </span>
+                      <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#15803D]">
+                        Save 75%
+                      </span>
+                    </div>
                     <Link
                       href={`/pdf/${pdf.slug}`}
-                      className="btn-chess-primary inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white"
+                      className="btn-chess-primary inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-bold"
                     >
                       <span>{language === "bn" ? "দেখুন" : "View"}</span>
                       <ArrowRight className="h-3.5 w-3.5" />

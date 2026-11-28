@@ -360,25 +360,34 @@ export function PdfSalesView({ pdf }: { pdf: PdfPlaybook }) {
           ) : (
             <>
               <div className="shrink-0">
-                <div className="flex items-baseline gap-1.5">
+                <div className="flex items-baseline gap-2">
                   <span className="font-mono-code text-2xl font-bold text-[#0F172A]">
                     ₹{pdf.priceInr}
                   </span>
-                  <span className="font-mono-code text-xs text-[#64748B] line-through">
+                  <span className="font-mono-code text-xs text-[#94A3B8] line-through">
                     ₹{pdf.originalPriceInr}
                   </span>
                 </div>
+                <span className="inline-block text-[11px] font-bold text-[#15803D]">
+                  Save{" "}
+                  {Math.round(
+                    ((pdf.originalPriceInr - pdf.priceInr) /
+                      pdf.originalPriceInr) *
+                      100
+                  )}
+                  % today
+                </span>
               </div>
               <button
                 type="button"
                 onClick={handlePurchaseClick}
                 className="btn-chess-primary flex h-12 flex-1 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold"
               >
-                <LockOpen className="h-4 w-4 text-[#FDE68A]" />
+                <LockOpen className="h-4 w-4" />
                 <span>
                   {language === "bn"
                     ? `এখনই আনলক করুন — ₹${pdf.priceInr}`
-                    : `Unlock PDF Instantly — ₹${pdf.priceInr}`}
+                    : `Unlock PDF — ₹${pdf.priceInr}`}
                 </span>
               </button>
             </>

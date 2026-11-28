@@ -150,26 +150,64 @@ export default function StorefrontPage() {
                   </p>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between gap-2.5 border-t border-[#E2E8F0] pt-3.5">
+                {/* Clean Pricing Strip */}
+                <div className="mt-4 flex items-center justify-between border-t border-[#E2E8F0] pt-3">
+                  {isFree ? (
+                    <>
+                      <span className="font-mono-code text-xl font-bold text-[#15803D]">
+                        FREE
+                      </span>
+                      <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-bold text-[#15803D]">
+                        100% Free
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex items-baseline gap-2">
+                        <span className="font-mono-code text-2xl font-bold tracking-tight text-[#0F172A]">
+                          ₹{pdf.priceInr}
+                        </span>
+                        <span className="font-mono-code text-xs text-[#94A3B8] line-through">
+                          ₹{pdf.originalPriceInr}
+                        </span>
+                      </div>
+                      <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-bold text-[#15803D]">
+                        Save{" "}
+                        {Math.round(
+                          ((pdf.originalPriceInr - pdf.priceInr) /
+                            pdf.originalPriceInr) *
+                            100
+                        )}
+                        %
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                {/* Clean Two-Button Action Row */}
+                <div className="mt-3 grid grid-cols-2 gap-2.5">
                   {pdf.linkedDrillSlug ? (
                     <Link
                       href={`/practice/${pdf.linkedDrillSlug}`}
-                      className="inline-flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#15803D] bg-[#F0FDF4] px-3 text-xs font-bold text-[#15803D] hover:bg-[#DCFCE7]"
+                      className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs font-bold text-[#0F172A] transition-colors hover:border-[#15803D] hover:text-[#15803D]"
                     >
-                      <Swords className="h-4 w-4 shrink-0" />
+                      <Swords className="h-4 w-4 shrink-0 text-[#15803D]" />
                       <span>{language === "bn" ? "ড্রিল" : "Drill"}</span>
                     </Link>
                   ) : (
-                    <span className="rounded-lg bg-[#DCFCE7] px-3 py-1 font-mono-code text-xs font-bold text-[#15803D]">
-                      FREE
-                    </span>
+                    <Link
+                      href={`/pdf/${pdf.slug}`}
+                      className="inline-flex h-11 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs font-bold text-[#0F172A]"
+                    >
+                      Preview
+                    </Link>
                   )}
 
                   {unlocked ? (
                     <a
                       href={pdf.pdfDownloadUrl}
                       download
-                      className="btn-chess-primary inline-flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold"
+                      className="btn-chess-primary inline-flex h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold"
                     >
                       <Download className="h-4 w-4 shrink-0" />
                       <span>
@@ -186,15 +224,10 @@ export default function StorefrontPage() {
                     <button
                       type="button"
                       onClick={() => handleBuyClick(pdf)}
-                      className="btn-chess-primary inline-flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold"
+                      className="btn-chess-primary inline-flex h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold"
                     >
-                      <LockOpen className="h-3.5 w-3.5 shrink-0 text-[#FDE68A]" />
-                      <span className="font-mono-code text-sm font-bold">
-                        ₹{pdf.priceInr}
-                      </span>
-                      <span className="font-mono-code text-[11px] opacity-70 line-through">
-                        ₹{pdf.originalPriceInr}
-                      </span>
+                      <LockOpen className="h-3.5 w-3.5 shrink-0" />
+                      <span>{language === "bn" ? "PDF নিন" : "Get PDF"}</span>
                     </button>
                   )}
                 </div>

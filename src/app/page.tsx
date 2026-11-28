@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Download, LockOpen } from "lucide-react";
+import { ArrowRight, Download, LockOpen, Swords } from "lucide-react";
 import { AuthGateModal } from "@/components/auth/AuthGateModal";
 import { CheckoutModal } from "@/components/checkout/CheckoutModal";
 import { EditorialBoard } from "@/components/chess/EditorialBoard";
@@ -150,39 +150,51 @@ export default function StorefrontPage() {
                   </p>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#E5E7EB] pt-3.5">
-                  {isFree ? (
-                    <span className="rounded-lg bg-[#DCFCE7] px-3 py-1 font-mono-code text-sm font-bold text-[#15803D]">
+                <div className="mt-4 flex items-center justify-between gap-2.5 border-t border-[#E2E8F0] pt-3.5">
+                  {pdf.linkedDrillSlug ? (
+                    <Link
+                      href={`/practice/${pdf.linkedDrillSlug}`}
+                      className="inline-flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#15803D] bg-[#F0FDF4] px-3 text-xs font-bold text-[#15803D] hover:bg-[#DCFCE7]"
+                    >
+                      <Swords className="h-4 w-4 shrink-0" />
+                      <span>{language === "bn" ? "ড্রিল" : "Drill"}</span>
+                    </Link>
+                  ) : (
+                    <span className="rounded-lg bg-[#DCFCE7] px-3 py-1 font-mono-code text-xs font-bold text-[#15803D]">
                       FREE
                     </span>
-                  ) : (
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="rounded-lg bg-[#FEF3C7] px-2.5 py-1 font-mono-code text-base font-bold text-[#B45309]">
-                        ₹{pdf.priceInr}
-                      </span>
-                      <span className="font-mono-code text-xs text-[#6B7280] line-through">
-                        ₹{pdf.originalPriceInr}
-                      </span>
-                    </div>
                   )}
 
                   {unlocked ? (
                     <a
                       href={pdf.pdfDownloadUrl}
                       download
-                      className="btn-chess-primary inline-flex h-12 min-w-[130px] items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold"
+                      className="btn-chess-primary inline-flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold"
                     >
-                      <Download className="h-4 w-4" />
-                      <span>{language === "bn" ? "ডাউনলোড" : "Download"}</span>
+                      <Download className="h-4 w-4 shrink-0" />
+                      <span>
+                        {isFree
+                          ? language === "bn"
+                            ? "ফ্রি PDF"
+                            : "Free PDF"
+                          : language === "bn"
+                            ? "ডাউনলোড"
+                            : "Download"}
+                      </span>
                     </a>
                   ) : (
                     <button
                       type="button"
                       onClick={() => handleBuyClick(pdf)}
-                      className="btn-chess-primary inline-flex h-12 min-w-[130px] items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold"
+                      className="btn-chess-primary inline-flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold"
                     >
-                      <LockOpen className="h-4 w-4" />
-                      <span>{language === "bn" ? "কিনুন" : "Buy Now"}</span>
+                      <LockOpen className="h-3.5 w-3.5 shrink-0 text-[#FDE68A]" />
+                      <span className="font-mono-code text-sm font-bold">
+                        ₹{pdf.priceInr}
+                      </span>
+                      <span className="font-mono-code text-[11px] opacity-70 line-through">
+                        ₹{pdf.originalPriceInr}
+                      </span>
                     </button>
                   )}
                 </div>

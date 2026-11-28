@@ -13,8 +13,8 @@ export function Navbar() {
 
   const desktopLinks = [
     { href: "/", label: language === "bn" ? "স্টোর" : "Store" },
-    { href: "/practice", label: language === "bn" ? "ফ্রি জোন" : "Free Zone" },
-    { href: "/coach", label: language === "bn" ? "টিচার ম্যাচ" : "Play Teacher" },
+    { href: "/coach", label: language === "bn" ? "টিচার ম্যাচ" : "Play With Teacher" },
+    { href: "/practice", label: language === "bn" ? "ড্রিলস" : "Drills" },
     { href: "/library", label: language === "bn" ? "আমার PDF" : "My PDFs" },
     { href: "/account", label: language === "bn" ? "অ্যাকাউন্ট" : "Account" },
   ];

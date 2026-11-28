@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, FolderDown, Sparkles, User } from "lucide-react";
+import { BookOpen, FolderDown, GraduationCap, Swords, User } from "lucide-react";
 import { useAcademyStore } from "@/lib/store";
 
 export function MobileBottomNav() {
@@ -19,9 +19,14 @@ export function MobileBottomNav() {
       icon: BookOpen,
     },
     {
+      href: "/coach",
+      label: language === "bn" ? "টিচার" : "Teacher",
+      icon: GraduationCap,
+    },
+    {
       href: "/practice",
-      label: language === "bn" ? "ফ্রি জোন" : "Free Zone",
-      icon: Sparkles,
+      label: language === "bn" ? "ড্রিল" : "Drills",
+      icon: Swords,
     },
     {
       href: "/library",
@@ -38,9 +43,9 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Bottom navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E5E7EB] bg-white/95 backdrop-blur-md lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E2E8F0] bg-white/95 backdrop-blur-md lg:hidden"
     >
-      <div className="mx-auto grid max-w-md grid-cols-4 px-2 py-1.5">
+      <div className="mx-auto grid max-w-md grid-cols-5 px-1 py-1.5">
         {tabs.map((tab) => {
           const active =
             tab.href === "/"
@@ -51,14 +56,14 @@ export function MobileBottomNav() {
             <Link
               key={tab.href}
               href={tab.href}
-              className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold transition-colors ${
+              className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-semibold transition-colors ${
                 active
                   ? "text-[#15803D]"
                   : "text-[#64748B] hover:text-[#0F172A]"
               }`}
             >
               <div
-                className={`flex h-7 w-11 items-center justify-center rounded-lg ${
+                className={`flex h-7 w-10 items-center justify-center rounded-lg ${
                   active ? "bg-[#DCFCE7] text-[#15803D]" : ""
                 }`}
               >

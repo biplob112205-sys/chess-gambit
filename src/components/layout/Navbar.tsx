@@ -26,14 +26,14 @@ export function Navbar() {
           href="/"
           className="flex min-w-0 items-center gap-2 text-[#111827] focus:outline-none"
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0F0F0F]">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#15803D]">
             <img
               src={`/chess-assets/pieces/${boardSettings.pieceSet}/wn.png`}
               alt="Chess Gambit"
               className="h-5 w-5 object-contain"
             />
           </div>
-          <span className="font-display truncate text-base font-bold tracking-tight text-[#111827]">
+          <span className="font-display truncate text-base font-bold tracking-tight text-[#0F172A]">
             Chess Gambit
           </span>
         </Link>
@@ -50,8 +50,8 @@ export function Navbar() {
                 href={item.href}
                 className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
                   active
-                    ? "bg-[#0F0F0F] text-white"
-                    : "text-[#6B7280] hover:bg-[#F8F9FA] hover:text-[#111827]"
+                    ? "bg-[#15803D] text-white"
+                    : "text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
                 }`}
               >
                 {item.label}
@@ -64,9 +64,9 @@ export function Navbar() {
           <Link
             href="/library"
             aria-label="My Library"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#F8F9FA] px-2.5 text-xs font-semibold text-[#111827] hover:border-[#111827]"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 text-xs font-semibold text-[#0F172A] hover:border-[#15803D]"
           >
-            <FolderDown className="h-4 w-4" />
+            <FolderDown className="h-4 w-4 text-[#15803D]" />
             <span className="hidden sm:inline">
               {language === "bn" ? "লাইব্রেরি" : "My Library"}
             </span>
@@ -75,14 +75,14 @@ export function Navbar() {
           {user ? (
             <Link
               href="/account"
-              className="inline-flex h-9 max-w-[100px] items-center truncate rounded-lg bg-[#0F0F0F] px-3 text-xs font-bold text-white"
+              className="inline-flex h-9 max-w-[100px] items-center truncate rounded-lg bg-[#15803D] px-3 text-xs font-bold text-white"
             >
               {user.name}
             </Link>
           ) : (
             <Link
               href="/login"
-              className="inline-flex h-9 items-center rounded-lg bg-[#0F0F0F] px-3.5 text-xs font-bold text-white hover:bg-[#262626]"
+              className="inline-flex h-9 items-center rounded-lg bg-[#15803D] px-3.5 text-xs font-bold text-white hover:bg-[#166534]"
             >
               {language === "bn" ? "লগইন" : "Login"}
             </Link>

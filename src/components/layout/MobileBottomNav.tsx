@@ -53,13 +53,13 @@ export function MobileBottomNav() {
               href={tab.href}
               className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold transition-colors ${
                 active
-                  ? "text-[#0F0F0F]"
-                  : "text-[#6B7280] hover:text-[#111827]"
+                  ? "text-[#15803D]"
+                  : "text-[#64748B] hover:text-[#0F172A]"
               }`}
             >
               <div
                 className={`flex h-7 w-11 items-center justify-center rounded-lg ${
-                  active ? "bg-[#FEF3C7] text-[#B45309]" : ""
+                  active ? "bg-[#DCFCE7] text-[#15803D]" : ""
                 }`}
               >
                 <Icon className="h-4 w-4" />

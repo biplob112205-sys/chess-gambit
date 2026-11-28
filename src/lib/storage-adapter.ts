@@ -6,7 +6,7 @@ import type {
 } from "@/types/academy";
 
 export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
-  boardTheme: "tournament",
+  boardTheme: "green",
   pieceSet: "neo",
   soundTheme: "beat",
   soundEnabled: true,
@@ -14,7 +14,7 @@ export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
   voiceEnabled: false,
 };
 
-const STORAGE_PREFIX = "cga_state_v2_";
+const STORAGE_PREFIX = "cga_state_v3_";
 
 function getStorageKey(userId?: string) {
   return `${STORAGE_PREFIX}${userId || "guest"}`;

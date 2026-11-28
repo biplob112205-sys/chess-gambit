@@ -22,9 +22,9 @@ interface EditorialBoardProps {
 }
 
 const ARROW_COLORS = {
-  best: "#0F766E",
-  threat: "#DC2626",
-  control: "#D97706",
+  best: "#16A34A",
+  threat: "#EF4444",
+  control: "#F59E0B",
 };
 
 export function EditorialBoard({

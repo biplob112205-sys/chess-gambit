@@ -245,7 +245,7 @@ export function PdfSalesView({ pdf }: { pdf: PdfPlaybook }) {
                 onClick={handlePurchaseClick}
                 className="btn-chess-primary flex h-12 flex-1 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold"
               >
-                <LockOpen className="h-4 w-4 text-[#F59E0B]" />
+                <LockOpen className="h-4 w-4 text-[#FDE68A]" />
                 <span>
                   {language === "bn"
                     ? `এখনই আনলক করুন — ₹${pdf.priceInr}`

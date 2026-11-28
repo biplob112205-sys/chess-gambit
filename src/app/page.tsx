@@ -73,8 +73,8 @@ export default function StorefrontPage() {
                 onClick={() => setActiveCategory(cat)}
                 className={`shrink-0 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors ${
                   active
-                    ? "bg-[#0F0F0F] text-white"
-                    : "border border-[#E5E7EB] bg-[#F8F9FA] text-[#111827] hover:border-[#111827]"
+                    ? "bg-[#15803D] text-white"
+                    : "border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] hover:border-[#15803D]"
                 }`}
               >
                 {cat}
@@ -88,14 +88,14 @@ export default function StorefrontPage() {
         {/* Featured Video-Linked Slim Banner (Direct Reel Context) */}
         <Link
           href="/pdf/lasker-trap-guide"
-          className="flex items-center justify-between gap-3 rounded-xl border border-[#F59E0B]/40 bg-[#FEF3C7]/45 px-4 py-3 transition-colors hover:bg-[#FEF3C7]/70"
+          className="flex items-center justify-between gap-3 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-3 transition-colors hover:bg-[#DCFCE7]/60"
         >
-          <p className="text-sm font-semibold text-[#111827]">
+          <p className="text-sm font-semibold text-[#0F172A]">
             {language === "bn"
               ? "ল্যাস্কার ট্র্যাপ রিল দেখেছেন? চাল বাই চাল PDF নিন"
               : "Just watched the Lasker Trap Reel? Get the exact move-by-move PDF"}
           </p>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#0F0F0F] px-3 py-1.5 font-mono-code text-xs font-bold text-[#F59E0B]">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#15803D] px-3 py-1.5 font-mono-code text-xs font-bold text-white">
             ₹49 <ArrowRight className="h-3.5 w-3.5" />
           </span>
         </Link>

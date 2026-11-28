@@ -2,11 +2,11 @@
 
 :root {
   --bg-page: #FFFFFF;
-  --bg-card: #F8F9FA;
-  --border-hairline: #E5E7EB;
-  --ink-primary: #111827;
-  --ink-muted: #6B7280;
-  --accent-black: #0F0F0F;
+  --bg-card: #F8FAFC;
+  --border-hairline: #E2E8F0;
+  --ink-primary: #0F172A;
+  --ink-muted: #64748B;
+  --accent-green: #15803D;
   --accent-amber: #F59E0B;
 }
 
@@ -50,18 +50,18 @@
 }
 
 .chess-panel {
-  background-color: #F8F9FA;
-  border: 1px solid #E5E7EB;
+  background-color: #F8FAFC;
+  border: 1px solid #E2E8F0;
 }
 
 .btn-chess-primary {
-  background-color: #0F0F0F;
+  background-color: #15803D;
   color: #FFFFFF;
   transition: background-color 0.15s ease, transform 0.08s ease;
 }
 
 .btn-chess-primary:hover {
-  background-color: #262626;
+  background-color: #166534;
 }
 
 .btn-chess-primary:active {

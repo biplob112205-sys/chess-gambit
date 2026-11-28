@@ -46,7 +46,7 @@ export default function AccountPage() {
       {/* Minimalist User Header */}
       <div className="chess-panel rounded-xl p-5">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#0F0F0F] text-white">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#15803D] text-white">
             <User className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">

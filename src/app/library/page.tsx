@@ -1,16 +1,42 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, CheckCircle2, Download, Eye, Lock, Swords, X } from "lucide-react";
 import { FREE_MINI_PDF, PDF_PLAYBOOKS } from "@/data/catalog";
-import { useAcademyStore } from "@/lib/store";
+import { getAuthToken } from "@/lib/auth-adapter";
+import type { PaymentOrder } from "@/lib/orders-server";
+import { useAcademyStore, useAuth } from "@/lib/store";
 import type { PdfPlaybook } from "@/types/academy";
 
 export default function LibraryVaultPage() {
-  const { language, isUnlocked } = useAcademyStore();
+  const { language, isUnlocked, unlockProduct } = useAcademyStore();
+  const { user } = useAuth();
   const [tab, setTab] = useState<"purchased" | "free">("purchased");
   const [readerPdf, setReaderPdf] = useState<PdfPlaybook | null>(null);
+
+  useEffect(() => {
+    const uid = user?.id;
+    const token = getAuthToken();
+    if (!uid || !token) return;
+    fetch(`/api/orders?userId=${encodeURIComponent(uid)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { orders?: PaymentOrder[] } | null) => {
+        if (!data?.orders) return;
+        for (const o of data.orders) {
+          if (o.status === "approved") unlockProduct(o.itemId);
+        }
+      })
+      .catch(() => {});
+  }, [unlockProduct, user?.id]);
+
+  const token = getAuthToken();
+  const getPdfUrl = (pdf: PdfPlaybook) =>
+    pdf.isFreeDemo
+      ? pdf.pdfDownloadUrl
+      : `${pdf.pdfDownloadUrl}&token=${encodeURIComponent(token)}`;
 
   const purchasedItems = PDF_PLAYBOOKS.filter((p) => isUnlocked(p.id));
   const lockedItems = PDF_PLAYBOOKS.filter((p) => !isUnlocked(p.id));
@@ -99,7 +125,7 @@ export default function LibraryVaultPage() {
                   <span>Read Online</span>
                 </button>
                 <a
-                  href={pdf.pdfDownloadUrl}
+                  href={getPdfUrl(pdf)}
                   download
                   className="btn-chess-primary flex h-11 items-center justify-center gap-1.5 rounded-xl text-xs font-bold"
                 >
@@ -160,7 +186,7 @@ export default function LibraryVaultPage() {
             </button>
           </div>
           <iframe
-            src={readerPdf.pdfDownloadUrl}
+            src={getPdfUrl(readerPdf)}
             title={readerPdf.title[language]}
             className="h-full w-full flex-1 bg-[#F8F9FA]"
           />

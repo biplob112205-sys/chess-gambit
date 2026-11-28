@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import type { PaymentConfig, PaymentOrder } from "@/lib/orders-server";
+import { getAuthToken } from "@/lib/auth-adapter";
 import { useAcademyStore, useAuth } from "@/lib/store";
 import type { UnlockableItem } from "@/types/academy";
 
@@ -53,9 +54,11 @@ export function CheckoutPanel({
       setConfig(cfgJson.config);
     }
     const uid = user?.id;
-    if (uid) {
+    const token = getAuthToken();
+    if (uid && token) {
       const ordRes = await fetch(
-        `/api/orders?userId=${encodeURIComponent(uid)}`
+        `/api/orders?userId=${encodeURIComponent(uid)}`,
+        { headers: { Authorization: `Bearer ${token}` } }
       );
       if (ordRes.ok) {
         const ordJson = (await ordRes.json()) as { orders: PaymentOrder[] };
@@ -88,8 +91,11 @@ export function CheckoutPanel({
       .catch(() => {});
 
     const uid = user?.id;
-    if (uid) {
-      fetch(`/api/orders?userId=${encodeURIComponent(uid)}`)
+    const token = getAuthToken();
+    if (uid && token) {
+      fetch(`/api/orders?userId=${encodeURIComponent(uid)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
         .then((r) => (r.ok ? r.json() : null))
         .then((ordJson: { orders: PaymentOrder[] } | null) => {
           if (!active || !ordJson?.orders) return;
@@ -127,9 +133,13 @@ export function CheckoutPanel({
     setError(null);
     setIsSubmitting(true);
     try {
+      const token = getAuthToken();
       const res = await fetch("/api/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           userId: user.id,
           userName: buyerName.trim() || user.name,

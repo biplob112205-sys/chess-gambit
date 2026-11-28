@@ -19,6 +19,7 @@ import { AuthGateModal } from "@/components/auth/AuthGateModal";
 import { CheckoutModal } from "@/components/checkout/CheckoutModal";
 import { EditorialBoard } from "@/components/chess/EditorialBoard";
 import { buildLineFromMoves } from "@/lib/chess-helpers";
+import { getAuthToken } from "@/lib/auth-adapter";
 import { playChessSound } from "@/lib/sound-engine";
 import { useAcademyStore, useAuth } from "@/lib/store";
 import type { PdfPlaybook, UnlockableItem } from "@/types/academy";
@@ -30,6 +31,13 @@ export function PdfSalesView({ pdf }: { pdf: PdfPlaybook }) {
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
 
   const unlocked = Boolean(pdf.isFreeDemo) || isUnlocked(pdf.id);
+  const token = getAuthToken();
+  const resolvedPdfUrl = pdf.isFreeDemo
+    ? pdf.pdfDownloadUrl
+    : `${pdf.pdfDownloadUrl}&token=${encodeURIComponent(token)}`;
+  const resolvedPgnUrl = pdf.isFreeDemo
+    ? pdf.pgnDownloadUrl
+    : `${pdf.pgnDownloadUrl}&token=${encodeURIComponent(token)}`;
 
   // Interactive Move-by-Move Line
   const builtLine = useMemo(() => {
@@ -333,7 +341,7 @@ export function PdfSalesView({ pdf }: { pdf: PdfPlaybook }) {
           {unlocked ? (
             <div className="flex w-full gap-2.5">
               <a
-                href={pdf.pdfDownloadUrl}
+                href={resolvedPdfUrl}
                 download
                 className="btn-chess-primary flex h-12 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-bold"
               >
@@ -341,7 +349,7 @@ export function PdfSalesView({ pdf }: { pdf: PdfPlaybook }) {
                 <span>{language === "bn" ? "PDF ডাউনলোড" : "Download PDF"}</span>
               </a>
               <a
-                href={pdf.pgnDownloadUrl}
+                href={resolvedPgnUrl}
                 download
                 className="flex h-12 items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 text-sm font-bold text-[#0F172A]"
               >

@@ -3,6 +3,7 @@ import {
   getStaffFromRequest,
   readAdminStore,
   writeAdminStore,
+  type CouponCode,
   type PaymentConfig,
 } from "@/lib/orders-server";
 
@@ -15,36 +16,59 @@ export async function GET(req: Request) {
 
   if (couponCode) {
     const found = store.coupons.find(
-      (c) => c.active && c.code.toUpperCase() === couponCode.trim().toUpperCase()
+      (c) =>
+        c.active && c.code.toUpperCase() === couponCode.trim().toUpperCase()
     );
     if (!found) {
-      return NextResponse.json({ valid: false, error: "Invalid coupon code." }, { status: 404 });
+      return NextResponse.json(
+        { valid: false, error: "Invalid coupon code." },
+        { status: 404 }
+      );
     }
     return NextResponse.json({ valid: true, coupon: found });
   }
 
+  const staff = getStaffFromRequest(req);
   return NextResponse.json({
     config: store.paymentConfig,
-    coupons: store.coupons.filter((c) => c.active),
+    coupons: staff
+      ? store.coupons
+      : store.coupons.filter((c) => c.active),
   });
 }
 
 export async function PUT(req: Request) {
   const staff = getStaffFromRequest(req);
   if (!staff || staff.role !== "owner") {
-    return NextResponse.json({ error: "Only Owner can update payment config." }, { status: 403 });
+    return NextResponse.json(
+      { error: "Only Owner can update payment config." },
+      { status: 403 }
+    );
   }
 
   try {
-    const body = (await req.json()) as Partial<PaymentConfig>;
+    const body = (await req.json()) as Partial<PaymentConfig> & {
+      coupons?: CouponCode[];
+    };
     const store = readAdminStore();
+    const { coupons, ...configFields } = body;
     store.paymentConfig = {
       ...store.paymentConfig,
-      ...body,
+      ...configFields,
       updatedAt: new Date().toISOString(),
     };
+    if (Array.isArray(coupons)) {
+      store.coupons = coupons.map((c) => ({
+        code: String(c.code || "").trim().toUpperCase(),
+        discountInr: Math.max(1, Number(c.discountInr || 10)),
+        active: Boolean(c.active),
+      }));
+    }
     writeAdminStore(store);
-    return NextResponse.json({ config: store.paymentConfig });
+    return NextResponse.json({
+      config: store.paymentConfig,
+      coupons: store.coupons,
+    });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Update failed." },

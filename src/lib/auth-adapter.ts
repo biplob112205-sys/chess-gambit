@@ -41,6 +41,11 @@ function isBrowser(): boolean {
   return typeof window !== "undefined";
 }
 
+export function getAuthToken(): string {
+  if (!isBrowser()) return "";
+  return window.localStorage.getItem(AUTH_TOKEN_KEY) || "";
+}
+
 function persistSession(user: UserAccount, token?: string) {
   if (!isBrowser()) return;
   window.localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(user));

@@ -3,6 +3,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { NextResponse } from "next/server";
+import { signUserToken } from "@/lib/user-token";
 
 export const dynamic = "force-dynamic";
 
@@ -66,14 +67,6 @@ function verifyPassword(
   const expected = Buffer.from(expectedHash, "hex");
   if (computed.length !== expected.length) return false;
   return crypto.timingSafeEqual(computed, expected);
-}
-
-function signUserToken(userId: string): string {
-  const secret = process.env.USER_AUTH_SECRET || "cga_user_auth_secret_2026_v1";
-  const exp = Date.now() + 30 * 24 * 60 * 60 * 1000;
-  const payload = `${userId}.${exp}`;
-  const sig = crypto.createHmac("sha256", secret).update(payload).digest("hex");
-  return `${payload}.${sig}`;
 }
 
 function toPublicUser(u: StoredUser) {

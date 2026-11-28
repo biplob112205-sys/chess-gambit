@@ -55,11 +55,11 @@ export default function RootLayout({
     >
       <body className="min-h-screen bg-[#FFFFFF] text-[#111827] antialiased">
         <AcademyProviders>
-          <div className="flex min-h-screen flex-col overflow-x-hidden">
+          <div className="flex min-h-screen flex-col">
             <PromoBanner />
             <Navbar />
             <ToastBanner />
-            <main className="flex-1 overflow-x-hidden pb-20 lg:pb-10">
+            <main className="flex-1 pb-20 lg:pb-10">
               {children}
             </main>
             <MobileBottomNav />

@@ -5,17 +5,6 @@ import type {
   VisualCourse,
 } from "@/types/academy";
 
-const staffordLine = buildLineFromMoves([
-  "e4",
-  "e5",
-  "Nf3",
-  "Nc6",
-  "Bc4",
-  "Nf6",
-  "Ng5",
-  "Nxe4",
-]);
-
 const staffordTrapLine = buildLineFromMoves([
   "e4",
   "e5",
@@ -71,23 +60,43 @@ const laskerTrapLine = buildLineFromMoves([
   "fxg1=N+",
 ]);
 
+const londonLine = buildLineFromMoves([
+  "d4",
+  "d5",
+  "Bf4",
+  "Nf6",
+  "e3",
+  "e6",
+  "Nf3",
+  "c5",
+  "c3",
+  "Nc6",
+  "Nbd2",
+  "Bd6",
+  "Bg3",
+]);
+
+const lucenaLine = buildLineFromMoves(["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5"]);
+
 export const FREE_MINI_PDF: PdfPlaybook = {
   id: "free-mini-stafford-sheet",
   slug: "free-stafford-cheat-sheet",
   title: {
-    en: "Free 4-Page Stafford Trap Cheat Sheet",
-    bn: "ফ্রি ৪-পাতার স্ট্যাফোর্ড ট্র্যাপ শিট",
+    en: "Stafford 8-Move Trap (Free Sample)",
+    bn: "স্ট্যাফোর্ড ৮-চালের ট্র্যাপ (ফ্রি স্যাম্পল)",
   },
   tagline: {
-    en: "Quick visual PDF with key arrows & PGN.",
-    bn: "মূল অ্যারো ডায়াগ্রামসহ ফ্রি স্টার্টার PDF।",
+    en: "Visual move-by-move cheat sheet with arrows.",
+    bn: "অ্যারো ডায়াগ্রামসহ ফ্রি স্টার্টার PDF।",
   },
   badge: "FREE",
+  category: "Opening",
+  difficulty: "Beginner",
   pageCount: 4,
   fileSizeLabel: "0.4 MB",
   priceInr: 0,
   originalPriceInr: 0,
-  coverFen: staffordTrapLine.fens[11] || staffordLine.fens[0],
+  coverFen: staffordTrapLine.fens[11],
   coverOrientation: "black",
   coverArrows: [
     { from: "f6", to: "e4", intent: "best" },
@@ -99,32 +108,129 @@ export const FREE_MINI_PDF: PdfPlaybook = {
       bn: "৮-চালের স্ট্যাফোর্ড ট্র্যাপ ডায়াগ্রাম",
     },
     {
-      en: "Ready-to-import PGN file",
-      bn: "সহজে ইমপোর্টযোগ্য PGN ফাইল",
+      en: "Mainline & opponent mistake refutations",
+      bn: "প্রতিপক্ষের ভুল চালের শাস্তি",
+    },
+    {
+      en: "Instant PDF + PGN download",
+      bn: "ইনস্ট্যান্ট PDF ও PGN ডাউনলোড",
     },
   ],
   pdfDownloadUrl: "/downloads/free-stafford-cheat-sheet.pdf",
   pgnDownloadUrl: "/downloads/free-stafford-cheat-sheet.pgn",
   isFreeDemo: true,
+  samplePages: [
+    {
+      title: { en: "Cover: 6...Nxe4! Bait", bn: "কভার: 6...Nxe4! ফাঁদ" },
+      fen: staffordTrapLine.fens[11],
+      orientation: "black",
+      arrows: [{ from: "f6", to: "e4", intent: "best" }],
+      note: {
+        en: "Leave the Queen hanging — if White captures, checkmate follows.",
+        bn: "কুইন ফ্রি রেখে f2-তে আক্রমণ তৈরি করুন।",
+      },
+    },
+    {
+      title: { en: "Page 2: 7...Bxf2+", bn: "পাতা ২: 7...Bxf2+" },
+      fen: staffordTrapLine.fens[13],
+      orientation: "black",
+      arrows: [{ from: "c5", to: "f2", intent: "best" }],
+      note: {
+        en: "Force the King onto e2 with check.",
+        bn: "চেক দিয়ে রাজাকে e2-তে আনুন।",
+      },
+    },
+  ],
 };
 
 export const PDF_PLAYBOOKS: PdfPlaybook[] = [
   {
+    id: "pdf-lasker-albin",
+    slug: "lasker-trap-guide",
+    title: {
+      en: "Albin Countergambit: Lasker Trap",
+      bn: "অ্যালবিন কাউন্টারগ্যাম্বিট: ল্যাস্কার ট্র্যাপ",
+    },
+    tagline: {
+      en: "Shock 1.d4 players with the famous Knight underpromotion.",
+      bn: "1.d4 খেলোয়াড়দের অবাক করা নাইট আন্ডারপ্রমোশন ট্র্যাপ।",
+    },
+    badge: "Bestseller",
+    category: "Opening",
+    difficulty: "Beginner",
+    pageCount: 14,
+    fileSizeLabel: "1.2 MB",
+    priceInr: 49,
+    originalPriceInr: 199,
+    coverFen: laskerTrapLine.fens[13],
+    coverOrientation: "black",
+    coverArrows: [
+      { from: "f2", to: "g1", intent: "best" },
+      { from: "b4", to: "e1", intent: "threat" },
+    ],
+    whatsInside: [
+      {
+        en: "Mainline Traps & 7...fxg1=N+! Underpromotion",
+        bn: "মেইনলাইন ট্র্যাপ ও 7...fxg1=N+! আন্ডারপ্রমোশন",
+      },
+      {
+        en: "Opponent Refutations if White declines",
+        bn: "সাদা ট্র্যাপ এড়িয়ে গেলে কাউন্টার প্ল্যান",
+      },
+      {
+        en: "1-Page Cheat-Sheet Summary + PGN",
+        bn: "১-পাতার চিট-শিট সামারি ও PGN",
+      },
+    ],
+    pdfDownloadUrl: "/api/download?item=pdf-lasker-albin&type=pdf",
+    pgnDownloadUrl: "/api/download?item=pdf-lasker-albin&type=pgn",
+    samplePages: [
+      {
+        title: {
+          en: "Sample 1: 4...Bb4+ Pin",
+          bn: "স্যাম্পল ১: 4...Bb4+ পিন",
+        },
+        fen: laskerTrapLine.fens[8],
+        orientation: "black",
+        arrows: [{ from: "b4", to: "e1", intent: "best" }],
+        note: {
+          en: "Pin the Bishop and set up the deadly e3 pawn push.",
+          bn: "বিশপ পিন করে e3-তে চাপ তৈরি করুন।",
+        },
+      },
+      {
+        title: {
+          en: "Sample 2: fxg1=N+! Fork",
+          bn: "স্যাম্পল ২: fxg1=N+! ফর্ক",
+        },
+        fen: laskerTrapLine.fens[13],
+        orientation: "black",
+        arrows: [{ from: "f2", to: "g1", intent: "best" }],
+        note: {
+          en: "Promote to a Knight with check to win the White Queen or Rook.",
+          bn: "নাইট বানিয়ে চেক দিয়ে বড় গুটি জিতুন।",
+        },
+      },
+    ],
+  },
+  {
     id: "pdf-stafford-traps",
     slug: "stafford-gambit-traps",
     title: {
-      en: "Stafford Gambit 8-Move Playbook",
-      bn: "স্ট্যাফোর্ড গ্যাম্বিট ৮-চালের প্লেবুক",
+      en: "Stafford Gambit: 8-Move Traps",
+      bn: "স্ট্যাফোর্ড গ্যাম্বিট: ৮-চালের ট্র্যাপ",
     },
     tagline: {
       en: "Every deadly trap after 1.e4 e5 2.Nf3 Nf6.",
       bn: "1.e4 e5 2.Nf3 Nf6-এর পর সব ভয়ঙ্কর ট্র্যাপ।",
     },
-    badge: "BESTSELLER",
+    badge: "Pro",
+    category: "Opening",
+    difficulty: "Beginner",
     pageCount: 12,
     fileSizeLabel: "1.4 MB",
-    priceInr: 99,
-    originalPriceInr: 299,
+    priceInr: 49,
+    originalPriceInr: 199,
     coverFen: staffordTrapLine.fens[15],
     coverOrientation: "black",
     coverArrows: [
@@ -133,16 +239,16 @@ export const PDF_PLAYBOOKS: PdfPlaybook[] = [
     ],
     whatsInside: [
       {
-        en: "12 illustrated pages with Red/Green arrow maps",
-        bn: "১২ পাতার লাল-সবুজ অ্যারো ম্যাপ গাইড",
+        en: "12 visual move-by-move arrow pages",
+        bn: "১২ পাতার ভিজ্যুয়াল অ্যারো গাইড",
       },
       {
         en: "Punishing 5.Bg5, 5.Be2, and 5.h3 sidelines",
         bn: "5.Bg5, 5.Be2 ও 5.h3-এর কাউন্টার ট্র্যাপ",
       },
       {
-        en: "Full annotated PGN for Lichess & Chess.com",
-        bn: "Lichess ও Chess.com-এর জন্য সম্পূর্ণ PGN",
+        en: "Annotated PGN for Lichess & Chess.com",
+        bn: "Lichess ও Chess.com-এর জন্য PGN",
       },
     ],
     pdfDownloadUrl: "/api/download?item=pdf-stafford-traps&type=pdf",
@@ -150,8 +256,8 @@ export const PDF_PLAYBOOKS: PdfPlaybook[] = [
     samplePages: [
       {
         title: {
-          en: "Page 1: The Queen Sacrifice Bait",
-          bn: "পাতা ১: কুইন স্যাক্রিফাইস ফাঁদ",
+          en: "Sample 1: Queen Sacrifice Bait",
+          bn: "স্যাম্পল ১: কুইন স্যাক্রিফাইস",
         },
         fen: staffordTrapLine.fens[12],
         orientation: "black",
@@ -160,82 +266,125 @@ export const PDF_PLAYBOOKS: PdfPlaybook[] = [
           { from: "c5", to: "f2", intent: "best" },
         ],
         note: {
-          en: "White thinks the Queen is free, walking into Bxf2+ and Bg4#.",
-          bn: "সাদা কুইন ফ্রি ভেবে নিলেই Bxf2+ ও Bg4#-এ চেকমেট!",
+          en: "White takes the Queen and walks straight into checkmate.",
+          bn: "সাদা কুইন নিলেই ২ চালে চেকমেট!",
+        },
+      },
+      {
+        title: {
+          en: "Sample 2: 8...Bg4# Checkmate",
+          bn: "স্যাম্পল ২: 8...Bg4# চেকমেট",
+        },
+        fen: staffordTrapLine.fens[15],
+        orientation: "black",
+        arrows: [{ from: "c8", to: "g4", intent: "best" }],
+        note: {
+          en: "Clean checkmate with zero escape squares.",
+          bn: "রাজার পালানোর কোনো ঘর নেই।",
         },
       },
     ],
   },
   {
-    id: "pdf-lasker-albin",
-    slug: "lasker-trap-guide",
+    id: "pdf-london-blueprint",
+    slug: "london-system-blueprint",
     title: {
-      en: "Albin & Lasker Trap Guide",
-      bn: "অ্যালবিন ও ল্যাস্কার ট্র্যাপ গাইড",
+      en: "London System Blueprint",
+      bn: "লন্ডন সিস্টেম ব্লুপ্রিন্ট",
     },
     tagline: {
-      en: "Shock 1.d4 players with underpromotion checkmates.",
-      bn: "1.d4 খেলোয়াড়দের অবাক করা নাইট আন্ডারপ্রমোশন ট্র্যাপ।",
+      en: "Rock-solid White setup against anything Black plays.",
+      bn: "সাদা গুটিতে যেকোনো ডিফেন্সের বিরুদ্ধে নিখুঁত সেটআপ।",
     },
-    badge: "POPULAR",
-    pageCount: 10,
-    fileSizeLabel: "1.2 MB",
-    priceInr: 99,
-    originalPriceInr: 249,
-    coverFen: laskerTrapLine.fens[13],
-    coverOrientation: "black",
+    badge: "Popular",
+    category: "Defense",
+    difficulty: "Beginner",
+    pageCount: 14,
+    fileSizeLabel: "1.3 MB",
+    priceInr: 49,
+    originalPriceInr: 199,
+    coverFen: londonLine.fens[12],
+    coverOrientation: "white",
     coverArrows: [
-      { from: "f2", to: "g1", intent: "best" },
-      { from: "b4", to: "e1", intent: "control" },
+      { from: "f3", to: "e5", intent: "best" },
+      { from: "f1", to: "d3", intent: "control" },
     ],
     whatsInside: [
       {
-        en: "10 pages covering the Lasker Knight underpromotion",
-        bn: "১০ পাতায় ল্যাস্কার নাইট আন্ডারপ্রমোশন কৌশল",
+        en: "Universal pyramid pawn structure",
+        bn: "ইউনিভার্সাল পিরামিড পন স্ট্রাকচার",
       },
       {
-        en: "Englund Gambit 8...Qc1# bonus chapter",
-        bn: "বোনাস: ইংলান্ড গ্যাম্বিট 8...Qc1# চ্যাপ্টার",
+        en: "Greek Gift sacrifice ideas on h7",
+        bn: "h7-এ গ্রিক গিফট স্যাক্রিফাইস প্ল্যান",
       },
       {
-        en: "Complete PGN study pack included",
-        bn: "সম্পূর্ণ PGN স্টাডি ফাইল অন্তর্ভুক্ত",
+        en: "Anti-King's Indian & Benoni setups",
+        bn: "কিংস ইন্ডিয়ান ও বেনোনির বিরুদ্ধে প্ল্যান",
       },
     ],
-    pdfDownloadUrl: "/api/download?item=pdf-lasker-albin&type=pdf",
-    pgnDownloadUrl: "/api/download?item=pdf-lasker-albin&type=pgn",
-    samplePages: [
+    pdfDownloadUrl: "/api/download?item=pdf-london-blueprint&type=pdf",
+    pgnDownloadUrl: "/api/download?item=pdf-london-blueprint&type=pgn",
+  },
+  {
+    id: "pdf-endgame-rook",
+    slug: "endgame-rook-mastery",
+    title: {
+      en: "Endgame Rook Mastery",
+      bn: "এন্ডগেম রুক মাস্টারি",
+    },
+    tagline: {
+      en: "Lucena, Philidor & winning Rook endgames easily.",
+      bn: "লুসেনা, ফিলিডোর ও রুক এন্ডগেম জেতার সহজ সূত্র।",
+    },
+    badge: "Essential",
+    category: "Endgame",
+    difficulty: "Intermediate",
+    pageCount: 16,
+    fileSizeLabel: "1.5 MB",
+    priceInr: 49,
+    originalPriceInr: 199,
+    coverFen: "4K3/4P1R1/8/8/8/8/4r3/5k2 w - - 0 1",
+    coverOrientation: "white",
+    coverArrows: [
+      { from: "g7", to: "g4", intent: "best" },
+      { from: "e8", to: "d8", intent: "control" },
+    ],
+    whatsInside: [
       {
-        title: {
-          en: "Page 1: The Knight Underpromotion",
-          bn: "পাতা ১: নাইট আন্ডারপ্রমোশন চাল",
-        },
-        fen: laskerTrapLine.fens[12],
-        orientation: "black",
-        arrows: [{ from: "f2", to: "g1", intent: "best" }],
-        note: {
-          en: "Promoting to a Knight (fxg1=N+!) forks the King and wins the Rook.",
-          bn: "কুইনের বদলে নাইট বানিয়ে (fxg1=N+!) রাজাকে চেক ও রুক জিতুন।",
-        },
+        en: "Lucena Bridge technique step-by-step",
+        bn: "লুসেনা ব্রিজ টেকনিক ধাপে ধাপে",
+      },
+      {
+        en: "Philidor 3rd-rank defense to hold draws",
+        bn: "ফিলিডোর ডিফেন্সে ড্র করার কৌশল",
+      },
+      {
+        en: "Active Rook vs Passive Rook rule",
+        bn: "অ্যাক্টিভ রুক ব্যবহারের মূল নিয়ম",
       },
     ],
+    pdfDownloadUrl: "/api/download?item=pdf-endgame-rook&type=pdf",
+    pgnDownloadUrl: "/api/download?item=pdf-endgame-rook&type=pgn",
   },
   {
     id: "pdf-1200-blueprint",
     slug: "beginner-to-1200-blueprint",
     title: {
-      en: "Beginner to 1200 Opening Blueprint",
-      bn: "বিগিনার থেকে ১২০০ রেটিং ব্লুপ্রিন্ট",
+      en: "3-Step Thinking & Calculation",
+      bn: "৩-ধাপের থিংকিং ও ক্যালকুলেশন",
     },
     tagline: {
-      en: "Simple opening systems & tactical patterns for rapid rating jumps.",
-      bn: "দ্রুত রেটিং বাড়ানোর জন্য সহজ ওপেনিং ও ট্যাকটিকস গাইড।",
+      en: "Stop blundering and spot tactics in 5 seconds.",
+      bn: "ব্লান্ডার বন্ধ করে ৫ সেকেন্ডে ট্যাকটিকস খুঁজে বের করুন।",
     },
-    badge: "COMPLETE",
+    badge: "Bestseller",
+    category: "How to Think",
+    difficulty: "Beginner",
     pageCount: 16,
-    fileSizeLabel: "1.8 MB",
-    priceInr: 149,
-    originalPriceInr: 399,
+    fileSizeLabel: "1.6 MB",
+    priceInr: 49,
+    originalPriceInr: 199,
     coverFen: englundTrapLine.fens[15],
     coverOrientation: "black",
     coverArrows: [
@@ -244,20 +393,61 @@ export const PDF_PLAYBOOKS: PdfPlaybook[] = [
     ],
     whatsInside: [
       {
-        en: "16 pages of opening rules & blunder checks",
-        bn: "১৬ পাতায় ওপেনিং নিয়ম ও ব্লান্ডার চেক",
+        en: "Checks, Captures, Threats checklist",
+        bn: "চেক, ক্যাপচার ও থ্রেট চেকলিস্ট",
       },
       {
-        en: "3-Step Thinking System before every move",
-        bn: "প্রতি চালের আগে ৩-ধাপের থিংকিং সিস্টেম",
+        en: "Middlegame piece improvement rules",
+        bn: "মিডলগেমে গুটি উন্নত করার নিয়ম",
       },
       {
-        en: "Master PGN repertoire for White & Black",
-        bn: "সাদা ও কালো উভয়ের জন্য PGN ফাইল",
+        en: "Blunder-prevention pre-move habit",
+        bn: "চালের আগে ভুল আটকানোর অভ্যাস",
       },
     ],
     pdfDownloadUrl: "/api/download?item=pdf-1200-blueprint&type=pdf",
     pgnDownloadUrl: "/api/download?item=pdf-1200-blueprint&type=pgn",
+  },
+  {
+    id: "pdf-middlegame-tactics",
+    slug: "middlegame-attacking-patterns",
+    title: {
+      en: "Middlegame Attacking Patterns",
+      bn: "মিডলগেম অ্যাটাকিং প্যাটার্ন",
+    },
+    tagline: {
+      en: "Pins, forks, discovered attacks & kingside storms.",
+      bn: "পিন, ফর্ক, ডিসকভার্ড অ্যাটাক ও কিংসাইড আক্রমণ।",
+    },
+    badge: "Pro",
+    category: "Middlegame",
+    difficulty: "Intermediate",
+    pageCount: 14,
+    fileSizeLabel: "1.4 MB",
+    priceInr: 49,
+    originalPriceInr: 199,
+    coverFen: lucenaLine.fens[5],
+    coverOrientation: "white",
+    coverArrows: [
+      { from: "c4", to: "f7", intent: "best" },
+      { from: "f3", to: "g5", intent: "threat" },
+    ],
+    whatsInside: [
+      {
+        en: "14 visual attacking pattern diagrams",
+        bn: "১৪টি ভিজ্যুয়াল অ্যাটাকিং ডায়াগ্রাম",
+      },
+      {
+        en: "Sacrificing on f7 and h7 safely",
+        bn: "f7 এবং h7-এ সঠিকভাবে স্যাক্রিফাইস",
+      },
+      {
+        en: "Practical middlegame drills + PGN",
+        bn: "প্র্যাকটিক্যাল ড্রিল ও PGN ফাইল",
+      },
+    ],
+    pdfDownloadUrl: "/api/download?item=pdf-middlegame-tactics&type=pdf",
+    pgnDownloadUrl: "/api/download?item=pdf-middlegame-tactics&type=pgn",
   },
 ];
 
@@ -361,55 +551,6 @@ export const VISUAL_COURSES: VisualCourse[] = [
         explanation: {
           en: "8...Bg4# is checkmate! The King has zero escape squares.",
           bn: "8...Bg4# এবং খেলা শেষ — সাদা রাজার যাওয়ার কোনো ঘর নেই!",
-        },
-      },
-    ],
-  },
-  {
-    id: "course-lasker-albin",
-    slug: "lasker-countergambit-mastery",
-    title: {
-      en: "Albin Countergambit & Lasker Trap",
-      bn: "অ্যালবিন কাউন্টারগ্যাম্বিট ও ল্যাস্কার ট্র্যাপ",
-    },
-    tagline: {
-      en: "Punish 1.d4 c4 with sharp tactical traps.",
-      bn: "1.d4 c4-এর বিরুদ্ধে ধারালো ট্যাকটিকাল ট্র্যাপ।",
-    },
-    badge: "PRO COURSE",
-    level: { en: "800 – 1400", bn: "৮০০ – ১৪০০" },
-    lessonCount: 4,
-    drillCount: 1,
-    priceInr: 199,
-    originalPriceInr: 499,
-    primaryLessonSlug: "lasker-countergambit-mastery",
-    steps: [
-      {
-        id: "lk-1",
-        title: {
-          en: "Counter-Attacking d4",
-          bn: "d4-এর বিরুদ্ধে কাউন্টার অ্যাটাক",
-        },
-        fen: laskerTrapLine.fens[5],
-        orientation: "black",
-        arrows: [{ from: "d5", to: "d4", intent: "best" }],
-        explanation: {
-          en: "Push d4 to cramp White's Queenside and set up tactical pins.",
-          bn: "d4 এগিয়ে দিয়ে সাদার কুইনসাইড জ্যাম করে দিন।",
-        },
-      },
-      {
-        id: "lk-2",
-        title: {
-          en: "The Pin on e3",
-          bn: "e3 ও বিশপ পিন",
-        },
-        fen: laskerTrapLine.fens[9],
-        orientation: "black",
-        arrows: [{ from: "b4", to: "e1", intent: "threat" }],
-        explanation: {
-          en: "After Bb4+ Bd2 dxe3!, White cannot safely capture your Bishop.",
-          bn: "Bb4+ Bd2 dxe3!-এর পর সাদা আপনার বিশপ নিলে বিপদে পড়বে।",
         },
       },
     ],

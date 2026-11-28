@@ -1,77 +1,162 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { Download, FileText, Lock } from "lucide-react";
+import { ArrowRight, BookOpen, CheckCircle2, Download, Eye, Lock, X } from "lucide-react";
 import { FREE_MINI_PDF, PDF_PLAYBOOKS } from "@/data/catalog";
 import { useAcademyStore } from "@/lib/store";
+import type { PdfPlaybook } from "@/types/academy";
 
 export default function LibraryVaultPage() {
   const { language, isUnlocked } = useAcademyStore();
-  const allPdfs = [FREE_MINI_PDF, ...PDF_PLAYBOOKS];
+  const [tab, setTab] = useState<"purchased" | "free">("purchased");
+  const [readerPdf, setReaderPdf] = useState<PdfPlaybook | null>(null);
+
+  const purchasedItems = PDF_PLAYBOOKS.filter((p) => isUnlocked(p.id));
+  const lockedItems = PDF_PLAYBOOKS.filter((p) => !isUnlocked(p.id));
+  const freeItems = [FREE_MINI_PDF];
+
+  const activeItems = tab === "purchased" ? purchasedItems : freeItems;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-      <div className="border-b border-[#E5E2DA] pb-5">
-        <h1 className="font-display text-2xl font-bold text-[#181715] sm:text-3xl">
-          {language === "bn" ? "PDF ও PGN ভল্ট" : "PDF & PGN Vault"}
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
+      <div>
+        <h1 className="font-display text-2xl font-bold text-[#111827] sm:text-3xl">
+          {language === "bn" ? "আমার লাইব্রেরি" : "My Library"}
         </h1>
-        <p className="mt-1 text-xs text-[#706B61]">
+        <p className="mt-1 text-xs text-[#6B7280]">
           {language === "bn"
-            ? "আপনার আনলক করা সব গাইড এখান থেকে ডাউনলোড করুন।"
-            : "Download your unlocked playbooks and PGN study files."}
+            ? "আপনার কেনা ও ফ্রি গাইডগুলো যেকোনো সময় পড়ুন বা ডাউনলোড করুন।"
+            : "Read online or download your PDFs anytime."}
         </p>
       </div>
 
+      {/* Clean Filter Tabs */}
+      <div className="grid grid-cols-2 rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] p-1 text-xs font-bold">
+        <button
+          type="button"
+          onClick={() => setTab("purchased")}
+          className={`h-10 rounded-lg transition-colors ${
+            tab === "purchased" ? "bg-[#0F0F0F] text-white" : "text-[#6B7280]"
+          }`}
+        >
+          Purchased ({purchasedItems.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("free")}
+          className={`h-10 rounded-lg transition-colors ${
+            tab === "free" ? "bg-[#0F0F0F] text-white" : "text-[#6B7280]"
+          }`}
+        >
+          Free Downloads ({freeItems.length})
+        </button>
+      </div>
+
+      {/* Owned / Free Item Cards */}
       <div className="space-y-3">
-        {allPdfs.map((pdf) => {
-          const unlocked = Boolean(pdf.isFreeDemo) || isUnlocked(pdf.id);
-          return (
-            <div
-              key={pdf.id}
-              className="chess-panel flex flex-col justify-between gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:p-5"
+        {activeItems.length === 0 ? (
+          <div className="chess-panel rounded-xl p-6 text-center">
+            <BookOpen className="mx-auto h-7 w-7 text-[#6B7280]" />
+            <p className="mt-2 text-sm font-semibold text-[#111827]">
+              {language === "bn"
+                ? "এখনও কোনো PDF কেনা হয়নি।"
+                : "No purchased PDFs yet."}
+            </p>
+            <Link
+              href="/"
+              className="btn-chess-primary mt-4 inline-flex h-11 items-center gap-2 rounded-xl px-5 text-xs font-bold"
             >
-              <div>
-                <h2 className="font-display text-base font-bold text-[#181715]">
-                  {pdf.title[language]}
-                </h2>
-                <p className="mt-0.5 text-xs text-[#706B61]">
-                  {pdf.pageCount} pages · {pdf.fileSizeLabel}
-                </p>
+              <span>Browse ₹49 Gambits</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        ) : (
+          activeItems.map((pdf) => (
+            <div key={pdf.id} className="chess-panel space-y-3 rounded-xl p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="inline-flex items-center gap-1 rounded-md bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#15803D]">
+                    <CheckCircle2 className="h-3 w-3" />
+                    Unlocked
+                  </span>
+                  <h2 className="font-display mt-1.5 text-base font-bold text-[#111827]">
+                    {pdf.title[language]}
+                  </h2>
+                  <p className="text-xs text-[#6B7280]">
+                    {pdf.pageCount} Pages • {pdf.fileSizeLabel}
+                  </p>
+                </div>
               </div>
 
-              {unlocked ? (
-                <div className="flex flex-wrap gap-2">
-                  <a
-                    href={pdf.pdfDownloadUrl}
-                    download
-                    className="btn-chess-primary inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    PDF
-                  </a>
-                  <a
-                    href={pdf.pgnDownloadUrl}
-                    download
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#181715] bg-white px-4 text-xs font-bold text-[#181715]"
-                  >
-                    <FileText className="h-3.5 w-3.5" />
-                    PGN
-                  </a>
-                </div>
-              ) : (
-                <Link
-                  href={`/pdf/${pdf.slug}`}
-                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#E5E2DA] bg-[#FAF8F3] px-4 text-xs font-bold text-[#181715] hover:border-[#0F766E]"
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setReaderPdf(pdf)}
+                  className="flex h-12 items-center justify-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white text-xs font-bold text-[#111827] hover:border-[#0F0F0F]"
                 >
-                  <Lock className="h-3.5 w-3.5 text-[#B45309]" />
-                  <span>Unlock · ₹{pdf.priceInr}</span>
-                </Link>
-              )}
+                  <Eye className="h-4 w-4" />
+                  <span>Read Online</span>
+                </button>
+                <a
+                  href={pdf.pdfDownloadUrl}
+                  download
+                  className="btn-chess-primary flex h-12 items-center justify-center gap-1.5 rounded-xl text-xs font-bold"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>Download PDF</span>
+                </a>
+              </div>
             </div>
-          );
-        })}
+          ))
+        )}
       </div>
+
+      {/* Locked Upsell Strip */}
+      {lockedItems.length > 0 && (
+        <div className="rounded-xl border border-[#F59E0B]/40 bg-[#FEF3C7]/45 p-4">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <p className="text-xs font-bold text-[#B45309]">
+                Complete your repertoire
+              </p>
+              <p className="text-sm font-bold text-[#111827]">
+                Bundle 3 Gambits for ₹119
+              </p>
+            </div>
+            <Link
+              href={`/pdf/${lockedItems[0].slug}`}
+              className="btn-chess-primary inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-bold"
+            >
+              <Lock className="h-3.5 w-3.5 text-[#F59E0B]" />
+              <span>Unlock More</span>
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile-Optimized PDF Reader Modal */}
+      {readerPdf && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-white">
+          <div className="flex h-14 items-center justify-between border-b border-[#E5E7EB] px-4">
+            <span className="truncate text-sm font-bold text-[#111827]">
+              {readerPdf.title[language]}
+            </span>
+            <button
+              type="button"
+              onClick={() => setReaderPdf(null)}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E7EB]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <iframe
+            src={readerPdf.pdfDownloadUrl}
+            title={readerPdf.title[language]}
+            className="h-full w-full flex-1 bg-[#F8F9FA]"
+          />
+        </div>
+      )}
     </div>
   );
 }

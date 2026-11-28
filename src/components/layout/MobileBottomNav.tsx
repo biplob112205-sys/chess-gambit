@@ -1,0 +1,74 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { BookOpen, FolderDown, Sparkles, User } from "lucide-react";
+import { useAcademyStore } from "@/lib/store";
+
+export function MobileBottomNav() {
+  const pathname = usePathname();
+  const { language } = useAcademyStore();
+
+  if (pathname.startsWith("/biplab")) return null;
+
+  const tabs = [
+    {
+      href: "/",
+      label: language === "bn" ? "স্টোর" : "Store",
+      icon: BookOpen,
+    },
+    {
+      href: "/practice",
+      label: language === "bn" ? "ফ্রি জোন" : "Free Zone",
+      icon: Sparkles,
+    },
+    {
+      href: "/library",
+      label: language === "bn" ? "আমার PDF" : "My PDFs",
+      icon: FolderDown,
+    },
+    {
+      href: "/account",
+      label: language === "bn" ? "অ্যাকাউন্ট" : "Account",
+      icon: User,
+    },
+  ];
+
+  return (
+    <nav
+      aria-label="Bottom navigation"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E5E7EB] bg-white/95 backdrop-blur-md lg:hidden"
+    >
+      <div className="mx-auto grid max-w-md grid-cols-4 px-2 py-1.5">
+        {tabs.map((tab) => {
+          const active =
+            tab.href === "/"
+              ? pathname === "/"
+              : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+          const Icon = tab.icon;
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold transition-colors ${
+                active
+                  ? "text-[#0F0F0F]"
+                  : "text-[#6B7280] hover:text-[#111827]"
+              }`}
+            >
+              <div
+                className={`flex h-7 w-11 items-center justify-center rounded-lg ${
+                  active ? "bg-[#FEF3C7] text-[#B45309]" : ""
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+              </div>
+              <span>{tab.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}

@@ -13,9 +13,21 @@ const ITEM_FILES: Record<string, { pdf: string; pgn: string }> = {
     pdf: "lasker-trap-guide.pdf",
     pgn: "lasker-trap-guide.pgn",
   },
+  "pdf-london-blueprint": {
+    pdf: "london-system-blueprint.pdf",
+    pgn: "london-system-blueprint.pgn",
+  },
+  "pdf-endgame-rook": {
+    pdf: "endgame-rook-mastery.pdf",
+    pgn: "endgame-rook-mastery.pgn",
+  },
   "pdf-1200-blueprint": {
     pdf: "beginner-to-1200-blueprint.pdf",
     pgn: "beginner-to-1200-blueprint.pgn",
+  },
+  "pdf-middlegame-tactics": {
+    pdf: "middlegame-attacking-patterns.pdf",
+    pgn: "middlegame-attacking-patterns.pgn",
   },
 };
 
@@ -40,7 +52,7 @@ export async function GET(req: Request) {
     status: 200,
     headers: {
       "Content-Type": type === "pdf" ? "application/pdf" : "application/x-chess-pgn",
-      "Content-Disposition": `attachment; filename="${filename}"`,
+      "Content-Disposition": `inline; filename="${filename}"`,
     },
   });
 }

@@ -7,9 +7,10 @@ import {
   Clock,
   Copy,
   FolderDown,
+  Lock,
   QrCode,
   RefreshCw,
-  ShieldCheck,
+  Smartphone,
   X,
 } from "lucide-react";
 import type { PaymentConfig, PaymentOrder } from "@/lib/orders-server";
@@ -29,28 +30,17 @@ export function CheckoutPanel({
   const { language, unlockProduct, isUnlocked, showToast } = useAcademyStore();
   const alreadyUnlocked = isUnlocked(item.id);
 
-  const [step, setStep] = useState<"summary" | "payment" | "submitted">("summary");
+  const [step, setStep] = useState<"payment" | "submitted">("payment");
   const [config, setConfig] = useState<PaymentConfig | null>(null);
   const [existingOrder, setExistingOrder] = useState<PaymentOrder | null>(null);
+  const [showQr, setShowQr] = useState(false);
 
   const [buyerName, setBuyerName] = useState(user?.name ?? "");
   const [buyerContact, setBuyerContact] = useState(
     user?.phone || user?.email || ""
   );
   const [utrNumber, setUtrNumber] = useState("");
-  const [couponInput, setCouponInput] = useState("");
-  const [appliedCoupon, setAppliedCoupon] = useState<{
-    code: string;
-    discountInr: number;
-  } | null>(null);
-  const [couponMsg, setCouponMsg] = useState<string | null>(null);
-  const [screenshotDataUrl, setScreenshotDataUrl] = useState<string | null>(null);
-  const [buyerMessage, setBuyerMessage] = useState("");
-  const effectivePrice = Math.max(
-    1,
-    item.priceInr - (appliedCoupon?.discountInr ?? 0)
-  );
-  const [amountPaid, setAmountPaid] = useState(String(item.priceInr));
+  const [amountPaid] = useState(String(item.priceInr));
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
@@ -126,40 +116,10 @@ export function CheckoutPanel({
     };
   }, [item, onUnlocked, unlockProduct, user?.id]);
 
-  const handleApplyCoupon = async () => {
-    setCouponMsg(null);
-    if (!couponInput.trim()) return;
-    const res = await fetch(
-      `/api/payment-config?coupon=${encodeURIComponent(couponInput.trim())}`
-    );
-    const data = (await res.json()) as {
-      valid?: boolean;
-      coupon?: { code: string; discountInr: number };
-      error?: string;
-    };
-    if (res.ok && data.valid && data.coupon) {
-      setAppliedCoupon(data.coupon);
-      setAmountPaid(String(Math.max(1, item.priceInr - data.coupon.discountInr)));
-      setCouponMsg(
-        language === "bn"
-          ? `${data.coupon.code} প্রয়োগ হয়েছে (₹${data.coupon.discountInr} ছাড়)`
-          : `${data.coupon.code} applied (-₹${data.coupon.discountInr})`
-      );
-    } else {
-      setAppliedCoupon(null);
-      setCouponMsg(data.error || "Invalid coupon.");
-    }
-  };
-
-  const handleScreenshot = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") setScreenshotDataUrl(reader.result);
-    };
-    reader.readAsDataURL(file);
-  };
+  const upiId = config?.upiId || "biplobchess@okicici";
+  const upiIntentUrl = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(
+    config?.merchantName || "Chess Gambit"
+  )}&am=${item.priceInr}&cu=INR`;
 
   const handleSubmitPayment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -181,11 +141,8 @@ export function CheckoutPanel({
           itemType: item.type,
           itemSlug: item.slug,
           itemTitle: item.title,
-          expectedAmountInr: effectivePrice,
+          expectedAmountInr: item.priceInr,
           amountPaidInr: Number(amountPaid),
-          couponCode: appliedCoupon?.code,
-          screenshotDataUrl,
-          buyerMessage: buyerMessage.trim() || undefined,
           utrNumber: utrNumber.trim(),
         }),
       });
@@ -198,19 +155,11 @@ export function CheckoutPanel({
       showToast({
         type: "success",
         title: language === "bn" ? "পেমেন্ট জমা হয়েছে!" : "Payment Submitted!",
-        message:
-          language === "bn"
-            ? "অ্যাডমিন যাচাইয়ের পর আনলক হবে।"
-            : "UTR received for verification.",
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Payment failed.";
       setError(msg);
-      showToast({
-        type: "error",
-        title: language === "bn" ? "পেমেন্ট ত্রুটি" : "Payment Error",
-        message: msg,
-      });
+      showToast({ type: "error", title: "Payment Error", message: msg });
     } finally {
       setIsSubmitting(false);
     }
@@ -219,28 +168,19 @@ export function CheckoutPanel({
   if (alreadyUnlocked) {
     return (
       <div className="space-y-4">
-        <div className="rounded-xl border border-[#0F766E]/30 bg-[#ECFDF5] p-4">
-          <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#0F766E]" />
-            <div>
-              <h3 className="text-base font-bold text-[#181715]">
-                {language === "bn"
-                  ? "আপনার অ্যাকাউন্টে আনলক সম্পন্ন!"
-                  : "Unlocked & Ready!"}
-              </h3>
-              <p className="mt-1 text-xs text-[#4A4741]">
-                {item.title}
-              </p>
-            </div>
-          </div>
+        <div className="rounded-xl border border-[#15803D]/30 bg-[#DCFCE7] p-4">
+          <p className="flex items-center gap-2 text-sm font-bold text-[#15803D]">
+            <CheckCircle2 className="h-4 w-4" />
+            {language === "bn" ? "আনলক সম্পন্ন হয়েছে!" : "Unlocked & Ready!"}
+          </p>
         </div>
         <Link
-          href={item.type === "pdf" ? "/library" : `/learn/${item.slug}`}
+          href="/library"
           onClick={onClose}
-          className="btn-chess-primary flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold text-white"
+          className="btn-chess-primary flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold"
         >
           <FolderDown className="h-4 w-4" />
-          <span>{item.type === "pdf" ? "Open Vault" : "Open Course"}</span>
+          <span>Open My Library</span>
         </Link>
       </div>
     );
@@ -249,20 +189,16 @@ export function CheckoutPanel({
   if (step === "submitted" && existingOrder) {
     return (
       <div className="space-y-4">
-        <div className="rounded-xl border border-[#B45309]/30 bg-[#FEF3C7]/60 p-4">
-          <div className="flex items-start gap-3">
-            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#B45309]" />
-            <div>
-              <h3 className="text-sm font-bold text-[#181715]">
-                {language === "bn"
-                  ? "পেমেন্ট যাচাই চলছে"
-                  : "Payment Under Verification"}
-              </h3>
-              <p className="mt-1 font-mono-code text-xs text-[#4A4741]">
-                UTR: {existingOrder.utrNumber} · ₹{existingOrder.amountPaidInr}
-              </p>
-            </div>
-          </div>
+        <div className="rounded-xl border border-[#F59E0B]/40 bg-[#FEF3C7]/60 p-4">
+          <p className="flex items-center gap-2 text-sm font-bold text-[#111827]">
+            <Clock className="h-4 w-4 text-[#B45309]" />
+            {language === "bn"
+              ? "পেমেন্ট যাচাই চলছে"
+              : "Verifying Payment"}
+          </p>
+          <p className="mt-1 font-mono-code text-xs text-[#6B7280]">
+            UTR: {existingOrder.utrNumber} · ₹{existingOrder.amountPaidInr}
+          </p>
         </div>
         <button
           type="button"
@@ -272,174 +208,136 @@ export function CheckoutPanel({
             setIsChecking(false);
           }}
           disabled={isChecking}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#181715] bg-white text-xs font-bold text-[#181715]"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] text-sm font-bold text-[#111827]"
         >
           <RefreshCw className={`h-4 w-4 ${isChecking ? "animate-spin" : ""}`} />
-          <span>
-            {language === "bn" ? "স্ট্যাটাস রিফ্রেশ করুন" : "Check Approval Status"}
-          </span>
-        </button>
-      </div>
-    );
-  }
-
-  if (step === "summary") {
-    return (
-      <div className="space-y-4">
-        <div className="rounded-xl border border-[#E5E2DA] bg-[#FAF8F3] p-4">
-          <p className="text-xs font-semibold text-[#706B61]">{item.title}</p>
-          <div className="mt-2 flex items-center justify-between">
-            <span className="text-sm font-bold text-[#181715]">
-              {language === "bn" ? "মোট মূল্য" : "Total"}
-            </span>
-            <span className="rounded-full bg-[#0F766E] px-3.5 py-0.5 font-mono-code text-lg font-bold text-white">
-              ₹{effectivePrice}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={couponInput}
-            onChange={(e) => setCouponInput(e.target.value)}
-            placeholder={language === "bn" ? "কুপন কোড (ঐচ্ছিক)" : "Coupon code (optional)"}
-            className="h-10 flex-1 rounded-xl border border-[#E5E2DA] bg-white px-3 text-xs focus:border-[#0F766E] focus:outline-none"
-          />
-          <button
-            type="button"
-            onClick={handleApplyCoupon}
-            className="h-10 rounded-xl border border-[#181715] px-4 text-xs font-bold text-[#181715]"
-          >
-            Apply
-          </button>
-        </div>
-        {couponMsg && <p className="text-xs font-semibold text-[#0F766E]">{couponMsg}</p>}
-
-        <button
-          type="button"
-          onClick={() => setStep("payment")}
-          className="btn-chess-primary flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold text-white"
-        >
-          <QrCode className="h-4 w-4" />
-          <span>
-            {language === "bn"
-              ? `UPI দিয়ে ₹${effectivePrice} পেমেন্ট করুন`
-              : `Pay ₹${effectivePrice} via UPI`}
-          </span>
+          <span>Check Unlock Status</span>
         </button>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmitPayment} className="space-y-3.5">
-      <div className="rounded-xl border border-[#E5E2DA] bg-[#FAF8F3] p-3.5 text-center">
-        {config?.qrImageDataUrl && (
-          <img
-            src={config.qrImageDataUrl}
-            alt="UPI QR"
-            className="mx-auto mb-2.5 h-40 w-40 rounded-lg border border-[#E5E2DA] bg-white object-contain p-1"
-          />
-        )}
-        <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#706B61]">
-          UPI ID
-        </p>
-        <div className="mt-1 flex items-center justify-center gap-2">
-          <span className="font-mono-code text-sm font-bold text-[#181715]">
-            {config?.upiId || "biplobchess@okicici"}
+    <form onSubmit={handleSubmitPayment} className="space-y-4">
+      {/* Order Summary Card */}
+      <div className="chess-panel rounded-xl p-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-bold text-[#111827]">
+              {item.title}
+            </p>
+            <p className="text-xs text-[#6B7280]">Instant PDF + PGN · No hidden fees</p>
+          </div>
+          <span className="shrink-0 rounded-lg bg-[#FEF3C7] px-3 py-1 font-mono-code text-base font-bold text-[#B45309]">
+            ₹{item.priceInr}
           </span>
-          <button
-            type="button"
-            onClick={() => {
-              navigator.clipboard?.writeText(config?.upiId || "biplobchess@okicici");
-              setCopiedUpi(true);
-              setTimeout(() => setCopiedUpi(false), 1800);
-            }}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#E5E2DA] bg-white px-2 py-1 text-[11px] font-bold"
-          >
-            <Copy className="h-3 w-3" />
-            {copiedUpi ? "Copied" : "Copy"}
-          </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5">
-        <input
-          type="text"
-          required
-          value={buyerName}
-          onChange={(e) => setBuyerName(e.target.value)}
-          placeholder="Your Name"
-          className="h-10 rounded-xl border border-[#E5E2DA] bg-white px-3 text-xs"
-        />
-        <input
-          type="text"
-          required
-          value={buyerContact}
-          onChange={(e) => setBuyerContact(e.target.value)}
-          placeholder="Phone / Gmail"
-          className="h-10 rounded-xl border border-[#E5E2DA] bg-white px-3 text-xs"
-        />
+      {/* One-Tap UPI Intent Buttons */}
+      <div className="space-y-2">
+        <p className="text-xs font-bold text-[#111827]">
+          One-Tap UPI App
+        </p>
+        <div className="grid grid-cols-3 gap-2">
+          {["GPay", "PhonePe", "Paytm"].map((app) => (
+            <a
+              key={app}
+              href={upiIntentUrl}
+              className="flex h-12 items-center justify-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] text-xs font-bold text-[#111827] hover:border-[#0F0F0F]"
+            >
+              <Smartphone className="h-3.5 w-3.5" />
+              <span>{app}</span>
+            </a>
+          ))}
+        </div>
+
+        <div className="flex items-center justify-between rounded-xl border border-[#E5E7EB] bg-white px-3 py-2.5">
+          <span className="font-mono-code text-xs font-bold text-[#111827]">
+            {upiId}
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText(upiId);
+                setCopiedUpi(true);
+                setTimeout(() => setCopiedUpi(false), 1800);
+              }}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-[#F8F9FA] px-2.5 py-1 text-[11px] font-bold"
+            >
+              <Copy className="h-3 w-3" />
+              {copiedUpi ? "Copied" : "Copy"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowQr((q) => !q)}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-[#F8F9FA] px-2.5 py-1 text-[11px] font-bold"
+            >
+              <QrCode className="h-3 w-3" />
+              QR
+            </button>
+          </div>
+        </div>
+
+        {showQr && config?.qrImageDataUrl && (
+          <img
+            src={config.qrImageDataUrl}
+            alt="UPI QR"
+            className="mx-auto h-40 w-40 rounded-xl border border-[#E5E7EB] bg-white object-contain p-1"
+          />
+        )}
       </div>
 
-      <div className="grid grid-cols-3 gap-2.5">
+      {/* UTR Verification Input */}
+      <div className="space-y-2.5">
         <input
           type="text"
           required
           minLength={6}
           value={utrNumber}
           onChange={(e) => setUtrNumber(e.target.value)}
-          placeholder="12-digit UTR *"
-          className="col-span-2 h-10 rounded-xl border border-[#E5E2DA] bg-white px-3 font-mono-code text-xs"
+          placeholder="Enter 12-digit UPI UTR / Ref No. *"
+          className="h-12 w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 font-mono-code text-sm focus:border-[#0F0F0F] focus:outline-none"
         />
-        <input
-          type="number"
-          required
-          value={amountPaid}
-          onChange={(e) => setAmountPaid(e.target.value)}
-          className="h-10 rounded-xl border border-[#E5E2DA] bg-white px-3 font-mono-code text-xs"
-        />
+        <div className="grid grid-cols-2 gap-2">
+          <input
+            type="text"
+            required
+            value={buyerName}
+            onChange={(e) => setBuyerName(e.target.value)}
+            placeholder="Your Name"
+            className="h-10 rounded-xl border border-[#E5E7EB] bg-white px-3 text-xs"
+          />
+          <input
+            type="text"
+            required
+            value={buyerContact}
+            onChange={(e) => setBuyerContact(e.target.value)}
+            placeholder="Phone / Gmail"
+            className="h-10 rounded-xl border border-[#E5E7EB] bg-white px-3 text-xs"
+          />
+        </div>
       </div>
-
-      <div>
-        <label className="mb-1 block text-[11px] font-semibold text-[#706B61]">
-          {language === "bn"
-            ? "পেমেন্ট স্ক্রিনশট (ঐচ্ছিক)"
-            : "Payment Screenshot (Optional)"}
-        </label>
-        <input
-          type="file"
-          accept="image/*"
-          onChange={handleScreenshot}
-          className="w-full text-xs text-[#4A4741]"
-        />
-      </div>
-
-      <input
-        type="text"
-        value={buyerMessage}
-        onChange={(e) => setBuyerMessage(e.target.value)}
-        placeholder={language === "bn" ? "কোনো বার্তা (ঐচ্ছিক)" : "Note for admin (optional)"}
-        className="h-10 w-full rounded-xl border border-[#E5E2DA] bg-white px-3 text-xs"
-      />
 
       {error && <p className="text-xs font-semibold text-[#DC2626]">{error}</p>}
 
       <button
         type="submit"
         disabled={isSubmitting}
-        className="btn-chess-primary flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold text-white disabled:opacity-60"
+        className="btn-chess-primary flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold disabled:opacity-60"
       >
-        <ShieldCheck className="h-4 w-4" />
         <span>
           {isSubmitting
-            ? "Submitting..."
-            : language === "bn"
-              ? "UTR জমা দিন"
-              : "Submit UTR for Unlock"}
+            ? "Verifying..."
+            : `Confirm ₹${item.priceInr} & Unlock PDF`}
         </span>
       </button>
+
+      <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-[#6B7280]">
+        <Lock className="h-3 w-3" />
+        <span>Instant PDF unlock immediately after payment</span>
+      </p>
     </form>
   );
 }
@@ -457,16 +355,16 @@ export function CheckoutModal({
 }) {
   if (!open || !item) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 backdrop-blur-xs sm:items-center sm:p-4">
-      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#E5E2DA] bg-white p-5 shadow-2xl">
-        <div className="mb-4 flex items-center justify-between border-b border-[#E5E2DA] pb-3">
-          <h2 className="font-display text-base font-bold text-[#181715]">
-            UPI Instant Unlock
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-xs sm:items-center sm:p-4">
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-[#E5E7EB] bg-white p-5 shadow-2xl sm:rounded-2xl">
+        <div className="mb-4 flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+          <h2 className="font-display text-base font-bold text-[#111827]">
+            Instant UPI Checkout
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-[#706B61] hover:text-[#181715]"
+            className="rounded-lg p-1.5 text-[#6B7280] hover:text-[#111827]"
           >
             <X className="h-4 w-4" />
           </button>

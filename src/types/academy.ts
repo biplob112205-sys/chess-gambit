@@ -58,6 +58,13 @@ export interface PdfPlaybook {
   title: BilingualText;
   tagline: BilingualText;
   badge: string;
+  category:
+    | "Opening"
+    | "Middlegame"
+    | "Endgame"
+    | "Defense"
+    | "How to Think";
+  difficulty: "Beginner" | "Intermediate";
   pageCount: number;
   fileSizeLabel: string;
   priceInr: number;

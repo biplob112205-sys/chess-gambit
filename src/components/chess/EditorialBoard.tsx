@@ -82,7 +82,7 @@ export function EditorialBoard({
 
   return (
     <div
-      className="chess-board-touch-guard relative aspect-square w-full overflow-hidden rounded-xl border border-[#D6D0C4] bg-cover bg-center shadow-xs"
+      className="chess-board-touch-guard relative isolate z-0 aspect-square w-full overflow-hidden rounded-xl border border-[#D6D0C4] bg-cover bg-center shadow-xs"
       style={{
         backgroundImage: `url(/chess-assets/boards/${boardSettings.boardTheme}.png)`,
       }}

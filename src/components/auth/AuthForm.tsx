@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowRight, AtSign, Lock, Mail, Phone, User } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, AtSign, CheckCircle2, Lock, Mail, Phone, User } from "lucide-react";
+import type { PendingVerificationError } from "@/lib/auth-adapter";
 import { useAcademyStore, useAuth } from "@/lib/store";
 import type { UserAccount } from "@/types/academy";
 
@@ -32,16 +34,42 @@ export function AuthForm({ onSuccess, submitLabel }: AuthFormProps) {
   const [password, setPassword] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [pendingState, setPendingState] = useState<{
+    email: string;
+    verificationUrl?: string;
+  } | null>(null);
+
+  const handlePendingOrError = (err: unknown) => {
+    const pErr = err as PendingVerificationError;
+    if (pErr?.pendingVerification && pErr.email) {
+      setPendingState({
+        email: pErr.email,
+        verificationUrl: pErr.verificationUrl,
+      });
+      showToast({
+        type: "success",
+        title:
+          language === "bn"
+            ? "ভেরিফিকেশন লিংক পাঠানো হয়েছে!"
+            : "Verification Link Sent!",
+        message: pErr.email,
+      });
+      return;
+    }
+    const msg = err instanceof Error ? err.message : "Authentication failed.";
+    setError(msg);
+    showToast({
+      type: "error",
+      title: language === "bn" ? "ত্রুটি" : "Authentication Error",
+      message: msg,
+    });
+  };
 
   const handleGoogleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (mode === "signup" && !acceptedTerms) {
-      const msg =
-        language === "bn"
-          ? "Terms & Privacy Policy-তে সম্মতি দিন।"
-          : "Please accept the Terms & Privacy Policy.";
-      setError(msg);
+      setError("Please accept the Terms & Privacy Policy.");
       return;
     }
     try {
@@ -54,17 +82,11 @@ export function AuthForm({ onSuccess, submitLabel }: AuthFormProps) {
       showToast({
         type: "success",
         title: language === "bn" ? "স্বাগতম!" : "Signed In",
-        message: `${user.name}`,
+        message: user.name,
       });
       onSuccess?.(user);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Authentication failed.";
-      setError(msg);
-      showToast({
-        type: "error",
-        title: language === "bn" ? "লগইন ব্যর্থ" : "Authentication Failed",
-        message: msg,
-      });
+      handlePendingOrError(err);
     }
   };
 
@@ -72,11 +94,7 @@ export function AuthForm({ onSuccess, submitLabel }: AuthFormProps) {
     e.preventDefault();
     setError(null);
     if (mode === "signup" && !acceptedTerms) {
-      const msg =
-        language === "bn"
-          ? "Terms & Privacy Policy-তে সম্মতি দিন।"
-          : "Please accept the Terms & Privacy Policy.";
-      setError(msg);
+      setError("Please accept the Terms & Privacy Policy.");
       return;
     }
 
@@ -108,31 +126,57 @@ export function AuthForm({ onSuccess, submitLabel }: AuthFormProps) {
       }
       showToast({
         type: "success",
-        title:
-          mode === "signup"
-            ? language === "bn"
-              ? "অ্যাকাউন্ট তৈরি হয়েছে!"
-              : "Account Created!"
-            : language === "bn"
-              ? "লগইন সফল!"
-              : "Signed In!",
+        title: language === "bn" ? "লগইন সফল!" : "Signed In!",
         message: user.name,
       });
       onSuccess?.(user);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Authentication failed.";
-      setError(msg);
-      showToast({
-        type: "error",
-        title: language === "bn" ? "ত্রুটি" : "Error",
-        message: msg,
-      });
+      handlePendingOrError(err);
     }
   };
 
+  if (pendingState) {
+    return (
+      <div className="space-y-4 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] p-5 text-center">
+        <CheckCircle2 className="mx-auto h-9 w-9 text-[#15803D]" />
+        <h3 className="font-display text-lg font-bold text-[#0F172A]">
+          {language === "bn"
+            ? "আপনার Gmail ভেরিফাই করুন"
+            : "Verify Your Gmail"}
+        </h3>
+        <p className="text-xs leading-relaxed text-[#334155]">
+          {language === "bn"
+            ? `${pendingState.email} ঠিকানায় ভেরিফিকেশন লিংক পাঠানো হয়েছে। লিংকে ক্লিক করলেই অ্যাকাউন্ট তৈরি সম্পন্ন হবে।`
+            : `We prepared a verification link for ${pendingState.email}. Click verify below to activate your account and continue.`}
+        </p>
+
+        {pendingState.verificationUrl && (
+          <Link
+            href={pendingState.verificationUrl.replace(/^https?:\/\/[^/]+/, "")}
+            className="btn-chess-primary inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold"
+          >
+            <span>
+              {language === "bn"
+                ? "ইমেইল ভেরিফাই করুন →"
+                : "Verify Email & Continue →"}
+            </span>
+          </Link>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setPendingState(null)}
+          className="text-xs font-semibold text-[#64748B] underline"
+        >
+          {language === "bn" ? "ফিরে যান" : "Use a different email"}
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 rounded-xl border border-[#E5E2DA] bg-[#F7F6F2] p-1 text-xs font-bold">
+      <div className="grid grid-cols-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1 text-xs font-bold">
         <button
           type="button"
           onClick={() => {
@@ -140,7 +184,7 @@ export function AuthForm({ onSuccess, submitLabel }: AuthFormProps) {
             setError(null);
           }}
           className={`rounded-lg py-2 transition-colors ${
-            mode === "signup" ? "bg-[#181715] text-white" : "text-[#4A4741]"
+            mode === "signup" ? "bg-[#15803D] text-white" : "text-[#64748B]"
           }`}
         >
           {language === "bn" ? "নতুন অ্যাকাউন্ট" : "Create Account"}
@@ -152,7 +196,7 @@ export function AuthForm({ onSuccess, submitLabel }: AuthFormProps) {
             setError(null);
           }}
           className={`rounded-lg py-2 transition-colors ${
-            mode === "signin" ? "bg-[#181715] text-white" : "text-[#4A4741]"
+            mode === "signin" ? "bg-[#15803D] text-white" : "text-[#64748B]"
           }`}
         >
           {language === "bn" ? "লগইন করুন" : "Sign In"}
@@ -168,12 +212,12 @@ export function AuthForm({ onSuccess, submitLabel }: AuthFormProps) {
           }}
           className={`flex h-10 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold ${
             channel === "google"
-              ? "border-[#0F766E] bg-[#ECFDF5] text-[#0F766E]"
-              : "border-[#E5E2DA] bg-white text-[#181715]"
+              ? "border-[#15803D] bg-[#F0FDF4] text-[#15803D]"
+              : "border-[#E2E8F0] bg-white text-[#0F172A]"
           }`}
         >
           <Mail className="h-3.5 w-3.5" />
-          <span>Google</span>
+          <span>Continue with Google</span>
         </button>
 
         <button
@@ -184,8 +228,8 @@ export function AuthForm({ onSuccess, submitLabel }: AuthFormProps) {
           }}
           className={`flex h-10 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold ${
             channel === "phone"
-              ? "border-[#0F766E] bg-[#ECFDF5] text-[#0F766E]"
-              : "border-[#E5E2DA] bg-white text-[#181715]"
+              ? "border-[#15803D] bg-[#F0FDF4] text-[#15803D]"
+              : "border-[#E2E8F0] bg-white text-[#0F172A]"
           }`}
         >
           {channel === "phone" ? (
@@ -193,15 +237,15 @@ export function AuthForm({ onSuccess, submitLabel }: AuthFormProps) {
           ) : (
             <Phone className="h-3.5 w-3.5" />
           )}
-          <span>{channel === "phone" ? "Email" : "Phone"}</span>
+          <span>{channel === "phone" ? "Use Gmail" : "Phone"}</span>
         </button>
       </div>
 
       {channel === "google" ? (
         <form onSubmit={handleGoogleSubmit} className="space-y-3">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#4A4741]">
-              Gmail
+            <label className="mb-1 block text-xs font-semibold text-[#475569]">
+              Select / Enter Gmail
             </label>
             <input
               type="email"
@@ -209,13 +253,13 @@ export function AuthForm({ onSuccess, submitLabel }: AuthFormProps) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="yourname@gmail.com"
-              className="h-10 w-full rounded-xl border border-[#E5E2DA] bg-white px-3 text-sm text-[#181715] focus:border-[#0F766E] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm text-[#0F172A] focus:border-[#15803D] focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#4A4741]">
-              {language === "bn" ? "পাসওয়ার্ড (ন্যূনতম ৬ অক্ষর)" : "Password (min 6 chars)"}
+            <label className="mb-1 block text-xs font-semibold text-[#475569]">
+              Password (min 6 chars)
             </label>
             <input
               type="password"
@@ -224,7 +268,7 @@ export function AuthForm({ onSuccess, submitLabel }: AuthFormProps) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="h-10 w-full rounded-xl border border-[#E5E2DA] bg-white px-3 text-sm text-[#181715] focus:border-[#0F766E] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm text-[#0F172A] focus:border-[#15803D] focus:outline-none"
             />
           </div>
 
@@ -233,9 +277,9 @@ export function AuthForm({ onSuccess, submitLabel }: AuthFormProps) {
           <button
             type="submit"
             disabled={isAuthenticating}
-            className="btn-chess-primary flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold text-white disabled:opacity-60"
+            className="btn-chess-primary flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold disabled:opacity-60"
           >
-            <span>{submitLabel || (language === "bn" ? "এগিয়ে যান" : "Continue")}</span>
+            <span>{submitLabel || "Continue with Google"}</span>
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>
@@ -245,24 +289,24 @@ export function AuthForm({ onSuccess, submitLabel }: AuthFormProps) {
             <>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#4A4741]">
-                    {language === "bn" ? "নাম" : "Full Name"}
+                  <label className="mb-1 block text-xs font-semibold text-[#475569]">
+                    Real Name
                   </label>
                   <div className="relative">
-                    <User className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#706B61]" />
+                    <User className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#64748B]" />
                     <input
                       type="text"
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Rohan Das"
-                      className="h-10 w-full rounded-xl border border-[#E5E2DA] bg-white pl-9 pr-3 text-sm focus:border-[#0F766E] focus:outline-none"
+                      className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-white pl-9 pr-3 text-sm focus:border-[#15803D] focus:outline-none"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#4A4741]">
-                    {language === "bn" ? "বয়স" : "Age"}
+                  <label className="mb-1 block text-xs font-semibold text-[#475569]">
+                    Age
                   </label>
                   <input
                     type="number"
@@ -271,24 +315,24 @@ export function AuthForm({ onSuccess, submitLabel }: AuthFormProps) {
                     max={99}
                     value={age}
                     onChange={(e) => setAge(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-[#E5E2DA] bg-white px-3 text-sm focus:border-[#0F766E] focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm focus:border-[#15803D] focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#4A4741]">
-                  {language === "bn" ? "ইউজারনেম" : "Username"}
+                <label className="mb-1 block text-xs font-semibold text-[#475569]">
+                  Username
                 </label>
                 <div className="relative">
-                  <AtSign className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#706B61]" />
+                  <AtSign className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#64748B]" />
                   <input
                     type="text"
                     required
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder="rohan_chess"
-                    className="h-10 w-full rounded-xl border border-[#E5E2DA] bg-white pl-9 pr-3 text-sm focus:border-[#0F766E] focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-white pl-9 pr-3 text-sm focus:border-[#15803D] focus:outline-none"
                   />
                 </div>
               </div>
@@ -297,46 +341,46 @@ export function AuthForm({ onSuccess, submitLabel }: AuthFormProps) {
 
           {channel === "phone" ? (
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#4A4741]">
-                {language === "bn" ? "ফোন নম্বর" : "Phone Number"}
+              <label className="mb-1 block text-xs font-semibold text-[#475569]">
+                Phone Number
               </label>
               <div className="relative">
-                <Phone className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#706B61]" />
+                <Phone className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#64748B]" />
                 <input
                   type="tel"
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+91 9876543210"
-                  className="h-10 w-full rounded-xl border border-[#E5E2DA] bg-white pl-9 pr-3 text-sm focus:border-[#0F766E] focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-white pl-9 pr-3 text-sm focus:border-[#15803D] focus:outline-none"
                 />
               </div>
             </div>
           ) : (
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#4A4741]">
-                {language === "bn" ? "ইমেইল / Gmail" : "Email / Gmail"}
+              <label className="mb-1 block text-xs font-semibold text-[#475569]">
+                Gmail Address
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#706B61]" />
+                <Mail className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#64748B]" />
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@gmail.com"
-                  className="h-10 w-full rounded-xl border border-[#E5E2DA] bg-white pl-9 pr-3 text-sm focus:border-[#0F766E] focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-white pl-9 pr-3 text-sm focus:border-[#15803D] focus:outline-none"
                 />
               </div>
             </div>
           )}
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#4A4741]">
-              {language === "bn" ? "পাসওয়ার্ড" : "Password"}
+            <label className="mb-1 block text-xs font-semibold text-[#475569]">
+              Password
             </label>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#706B61]" />
+              <Lock className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#64748B]" />
               <input
                 type="password"
                 required
@@ -344,24 +388,20 @@ export function AuthForm({ onSuccess, submitLabel }: AuthFormProps) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="h-10 w-full rounded-xl border border-[#E5E2DA] bg-white pl-9 pr-3 text-sm focus:border-[#0F766E] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-white pl-9 pr-3 text-sm focus:border-[#15803D] focus:outline-none"
               />
             </div>
           </div>
 
           {mode === "signup" && (
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-[#4A4741]">
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-[#475569]">
               <input
                 type="checkbox"
                 checked={acceptedTerms}
                 onChange={(e) => setAcceptedTerms(e.target.checked)}
-                className="h-4 w-4 rounded accent-[#0F766E]"
+                className="h-4 w-4 rounded accent-[#15803D]"
               />
-              <span>
-                {language === "bn"
-                  ? "আমি Terms & Privacy Policy-তে সম্মত।"
-                  : "I agree to the Terms & Privacy Policy."}
-              </span>
+              <span>I agree to the Terms & Privacy Policy.</span>
             </label>
           )}
 
@@ -370,21 +410,13 @@ export function AuthForm({ onSuccess, submitLabel }: AuthFormProps) {
           <button
             type="submit"
             disabled={isAuthenticating}
-            className="btn-chess-primary flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold text-white disabled:opacity-60"
+            className="btn-chess-primary flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold disabled:opacity-60"
           >
             <span>
               {isAuthenticating
-                ? language === "bn"
-                  ? "অপেক্ষা করুন..."
-                  : "Please wait..."
+                ? "Please wait..."
                 : submitLabel ||
-                  (mode === "signup"
-                    ? language === "bn"
-                      ? "অ্যাকাউন্ট তৈরি করুন"
-                      : "Create Account"
-                    : language === "bn"
-                      ? "লগইন করুন"
-                      : "Sign In")}
+                  (mode === "signup" ? "Create Account & Verify Gmail" : "Sign In")}
             </span>
             <ArrowRight className="h-4 w-4" />
           </button>

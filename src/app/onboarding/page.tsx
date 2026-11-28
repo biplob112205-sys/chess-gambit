@@ -8,30 +8,43 @@ import type { AgeGroup, SkillLevel } from "@/types/academy";
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { saveQuizProfile, language } = useAcademyStore();
+  const { saveQuizProfile, language, showToast } = useAcademyStore();
   const [ageGroup, setAgeGroup] = useState<AgeGroup>("19-25");
   const [skillLevel, setSkillLevel] = useState<SkillLevel>("casual-under-800");
+  const [goal, setGoal] = useState("Win Gambits Fast");
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     saveQuizProfile({
       ageGroup,
       skillLevel,
+      goal,
       completedAt: new Date().toISOString(),
     });
-    router.push("/dashboard");
+    showToast({
+      type: "success",
+      title: language === "bn" ? "অ্যাকাউন্ট তৈরি সম্পন্ন!" : "Profile Ready!",
+    });
+    router.push("/account");
   };
 
   return (
-    <div className="mx-auto max-w-md px-4 py-12">
+    <div className="mx-auto max-w-md px-4 py-10">
       <form onSubmit={handleSave} className="chess-panel space-y-5 rounded-2xl p-6">
-        <h1 className="font-display text-2xl font-bold text-[#181715]">
-          {language === "bn" ? "আপনার লেভেল বেছে নিন" : "Choose Your Chess Level"}
-        </h1>
+        <div>
+          <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#15803D]">
+            Final Step
+          </span>
+          <h1 className="font-display mt-1 text-2xl font-bold text-[#0F172A]">
+            {language === "bn"
+              ? "আপনার চেস প্রোফাইল সেট করুন"
+              : "Personalize Your Chess Profile"}
+          </h1>
+        </div>
 
         <div className="space-y-2">
-          <label className="block text-xs font-bold text-[#4A4741]">
-            {language === "bn" ? "বয়স গ্রুপ" : "Age Group"}
+          <label className="block text-xs font-bold text-[#475569]">
+            1. {language === "bn" ? "বয়স গ্রুপ" : "Age Group"}
           </label>
           <div className="grid grid-cols-2 gap-2">
             {(
@@ -48,8 +61,8 @@ export default function OnboardingPage() {
                 onClick={() => setAgeGroup(val)}
                 className={`rounded-xl border px-3 py-2 text-xs font-bold ${
                   ageGroup === val
-                    ? "border-[#0F766E] bg-[#ECFDF5] text-[#0F766E]"
-                    : "border-[#E5E2DA] bg-white text-[#181715]"
+                    ? "border-[#15803D] bg-[#F0FDF4] text-[#15803D]"
+                    : "border-[#E2E8F0] bg-white text-[#0F172A]"
                 }`}
               >
                 {label}
@@ -59,8 +72,8 @@ export default function OnboardingPage() {
         </div>
 
         <div className="space-y-2">
-          <label className="block text-xs font-bold text-[#4A4741]">
-            {language === "bn" ? "বর্তমান রেটিং" : "Current Skill"}
+          <label className="block text-xs font-bold text-[#475569]">
+            2. {language === "bn" ? "বর্তমান রেটিং" : "Current Skill"}
           </label>
           <div className="space-y-2">
             {(
@@ -77,8 +90,8 @@ export default function OnboardingPage() {
                 onClick={() => setSkillLevel(val)}
                 className={`block w-full rounded-xl border px-3.5 py-2.5 text-left text-xs font-bold ${
                   skillLevel === val
-                    ? "border-[#0F766E] bg-[#ECFDF5] text-[#0F766E]"
-                    : "border-[#E5E2DA] bg-white text-[#181715]"
+                    ? "border-[#15803D] bg-[#F0FDF4] text-[#15803D]"
+                    : "border-[#E2E8F0] bg-white text-[#0F172A]"
                 }`}
               >
                 {label}
@@ -87,11 +100,33 @@ export default function OnboardingPage() {
           </div>
         </div>
 
+        <div className="space-y-2">
+          <label className="block text-xs font-bold text-[#475569]">
+            3. {language === "bn" ? "আপনার মূল লক্ষ্য" : "Your Main Goal"}
+          </label>
+          <div className="grid grid-cols-1 gap-2">
+            {["Win Gambits Fast", "Stop Blundering", "Endgame Mastery"].map((g) => (
+              <button
+                key={g}
+                type="button"
+                onClick={() => setGoal(g)}
+                className={`rounded-xl border px-3.5 py-2.5 text-left text-xs font-bold ${
+                  goal === g
+                    ? "border-[#15803D] bg-[#F0FDF4] text-[#15803D]"
+                    : "border-[#E2E8F0] bg-white text-[#0F172A]"
+                }`}
+              >
+                {g}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <button
           type="submit"
-          className="btn-chess-primary flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold text-white"
+          className="btn-chess-primary flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold"
         >
-          <span>{language === "bn" ? "একাডেমিতে যান" : "Continue"}</span>
+          <span>{language === "bn" ? "সম্পন্ন করুন" : "Complete Setup"}</span>
           <ArrowRight className="h-4 w-4" />
         </button>
       </form>

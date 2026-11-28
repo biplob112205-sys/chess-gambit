@@ -109,6 +109,11 @@ interface AuthContextValue {
     phone: string;
     password: string;
   }) => Promise<UserAccount>;
+  verifyEmailToken: (token: string) => Promise<UserAccount>;
+  updateUserProfile: (params: {
+    name?: string;
+    avatarUrl?: string;
+  }) => Promise<UserAccount>;
   signOut: () => Promise<void>;
 }
 
@@ -254,6 +259,26 @@ export function AcademyProviders({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const verifyEmailToken = useCallback(async (token: string) => {
+    setIsAuthenticating(true);
+    try {
+      const nextUser = await defaultAuthAdapter.verifyEmailToken(token);
+      applyAuthenticatedUser(nextUser);
+      return nextUser;
+    } finally {
+      setIsAuthenticating(false);
+    }
+  }, []);
+
+  const updateUserProfile = useCallback(
+    async (params: { name?: string; avatarUrl?: string }) => {
+      const nextUser = await defaultAuthAdapter.updateProfile(params);
+      updateClientSnapshot((prev) => ({ ...prev, user: nextUser }));
+      return nextUser;
+    },
+    []
+  );
+
   const signOut = useCallback(async () => {
     await defaultAuthAdapter.signOut();
     const guestState = defaultStoreAdapter.loadState(undefined);
@@ -353,6 +378,8 @@ export function AcademyProviders({ children }: { children: React.ReactNode }) {
         signInWithEmail,
         signUpWithPhone,
         signInWithPhone,
+        verifyEmailToken,
+        updateUserProfile,
         signOut,
       }}
     >

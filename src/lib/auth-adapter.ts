@@ -1,5 +1,11 @@
 import type { UserAccount } from "@/types/academy";
 
+export interface PendingVerificationError extends Error {
+  pendingVerification?: boolean;
+  email?: string;
+  verificationUrl?: string;
+}
+
 export interface AuthAdapter {
   getCurrentUser(): UserAccount | null;
   signInWithGoogle(params?: {
@@ -7,7 +13,6 @@ export interface AuthAdapter {
     name?: string;
     age?: number;
     password?: string;
-    credential?: string;
   }): Promise<UserAccount>;
   signUpWithEmail(params: {
     name: string;
@@ -30,6 +35,11 @@ export interface AuthAdapter {
   signInWithPhone(params: {
     phone: string;
     password: string;
+  }): Promise<UserAccount>;
+  verifyEmailToken(token: string): Promise<UserAccount>;
+  updateProfile(params: {
+    name?: string;
+    avatarUrl?: string;
   }): Promise<UserAccount>;
   signOut(): Promise<void>;
 }
@@ -54,17 +64,37 @@ function persistSession(user: UserAccount, token?: string) {
   }
 }
 
-async function postUserAuth(payload: Record<string, unknown>): Promise<UserAccount> {
+async function postUserAuth(
+  payload: Record<string, unknown>,
+  extraHeaders?: Record<string, string>
+): Promise<UserAccount> {
   const res = await fetch("/api/user-auth", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(extraHeaders || {}),
+    },
     body: JSON.stringify(payload),
   });
   const data = (await res.json()) as {
     user?: UserAccount;
     token?: string;
     error?: string;
+    pendingVerification?: boolean;
+    email?: string;
+    verificationUrl?: string;
   };
+
+  if (data.pendingVerification) {
+    const err: PendingVerificationError = new Error(
+      data.error || `Verification link sent to ${data.email}`
+    );
+    err.pendingVerification = true;
+    err.email = data.email;
+    err.verificationUrl = data.verificationUrl;
+    throw err;
+  }
+
   if (!res.ok || !data.user) {
     throw new Error(data.error || "Authentication failed. Please try again.");
   }
@@ -89,20 +119,16 @@ export class LocalAuthAdapter implements AuthAdapter {
     name?: string;
     age?: number;
     password?: string;
-    credential?: string;
   }): Promise<UserAccount> {
-    if (!params?.credential && (!params?.email || !params?.password)) {
-      throw new Error(
-        "Gmail address and password are required to protect your account."
-      );
+    if (!params?.email || !params?.password) {
+      throw new Error("Gmail and password are required.");
     }
     return postUserAuth({
       action: "google_oauth",
-      credential: params?.credential,
-      email: params?.email,
-      name: params?.name,
-      age: params?.age,
-      password: params?.password,
+      email: params.email,
+      name: params.name,
+      age: params.age,
+      password: params.password,
     });
   }
 
@@ -113,20 +139,14 @@ export class LocalAuthAdapter implements AuthAdapter {
     age: number;
     password: string;
   }): Promise<UserAccount> {
-    return postUserAuth({
-      action: "signup_email",
-      ...params,
-    });
+    return postUserAuth({ action: "signup_email", ...params });
   }
 
   async signInWithEmail(params: {
     email: string;
     password: string;
   }): Promise<UserAccount> {
-    return postUserAuth({
-      action: "signin_email",
-      ...params,
-    });
+    return postUserAuth({ action: "signin_email", ...params });
   }
 
   async signUpWithPhone(params: {
@@ -136,20 +156,29 @@ export class LocalAuthAdapter implements AuthAdapter {
     age: number;
     password: string;
   }): Promise<UserAccount> {
-    return postUserAuth({
-      action: "signup_phone",
-      ...params,
-    });
+    return postUserAuth({ action: "signup_phone", ...params });
   }
 
   async signInWithPhone(params: {
     phone: string;
     password: string;
   }): Promise<UserAccount> {
-    return postUserAuth({
-      action: "signin_phone",
-      ...params,
-    });
+    return postUserAuth({ action: "signin_phone", ...params });
+  }
+
+  async verifyEmailToken(token: string): Promise<UserAccount> {
+    return postUserAuth({ action: "verify_email", token });
+  }
+
+  async updateProfile(params: {
+    name?: string;
+    avatarUrl?: string;
+  }): Promise<UserAccount> {
+    const token = getAuthToken();
+    return postUserAuth(
+      { action: "update_profile", ...params },
+      token ? { Authorization: `Bearer ${token}` } : undefined
+    );
   }
 
   async signOut(): Promise<void> {

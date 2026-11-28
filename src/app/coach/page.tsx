@@ -1,8 +1,18 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { Chess } from "chess.js";
-import { GraduationCap, RotateCcw, Undo2, Volume2, VolumeX } from "lucide-react";
+import {
+  ArrowLeft,
+  GraduationCap,
+  Lightbulb,
+  RotateCcw,
+  Swords,
+  Undo2,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { EditorialBoard } from "@/components/chess/EditorialBoard";
 import { findBestMove } from "@/lib/chess-helpers";
 import { playChessSound, speakCoachLine } from "@/lib/sound-engine";
@@ -18,9 +28,11 @@ export default function CoachGamePage() {
   const [playerColor, setPlayerColor] = useState<"white" | "black">("white");
   const [lastMove, setLastMove] = useState<{ from: string; to: string }>();
   const [arrows, setArrows] = useState<BoardArrowSpec[]>([]);
+  const [moveLog, setMoveLog] = useState<string[]>([]);
+  const [isBlunder, setIsBlunder] = useState(false);
   const [coachMessage, setCoachMessage] = useState<{ en: string; bn: string }>({
-    en: "Make your opening move! I will show Red/Green arrows if you miss a stronger plan.",
-    bn: "আপনার প্রথম চাল দিন! ভালো চাল বা ভুল হলে আমি লাল-সবুজ অ্যারো দিয়ে দেখিয়ে দেব।",
+    en: "Make your first move! I will guide you live with Red & Green arrows.",
+    bn: "আপনার প্রথম চাল দিন! ভুল করলে বা সেরা চাল থাকলে আমি লাল-সবুজ অ্যারো দিয়ে বুঝিয়ে দেব।",
   });
   const [gameOverText, setGameOverText] = useState<string | null>(null);
 
@@ -34,9 +46,9 @@ export default function CoachGamePage() {
       setGameOverText(
         currentChess.isCheckmate()
           ? won
-            ? "Checkmate! You beat the Teacher!"
-            : "Checkmate! Teacher won this round."
-          : "Game Draw!"
+            ? "Checkmate! You beat the Chess Teacher!"
+            : "Checkmate! Teacher won this round — click New to try again."
+          : "Game Drawn!"
       );
       playChessSound("end", boardSettings.soundTheme, boardSettings.soundEnabled);
       return;
@@ -50,6 +62,7 @@ export default function CoachGamePage() {
       if (!reply) return;
       setFen(currentChess.fen());
       setLastMove({ from: reply.from, to: reply.to });
+      setMoveLog((prev) => [...prev, reply.san]);
       playChessSound(
         reply.san.includes("+")
           ? "check"
@@ -63,10 +76,12 @@ export default function CoachGamePage() {
       if (currentChess.isGameOver()) {
         recordCoachGame(false);
         setGameOverText(
-          currentChess.isCheckmate() ? "Checkmate! Teacher won." : "Draw!"
+          currentChess.isCheckmate()
+            ? "Checkmate! Teacher won this round."
+            : "Game Drawn!"
         );
       }
-    }, 350);
+    }, 320);
   };
 
   const handlePlayerMove = (from: string, to: string) => {
@@ -91,30 +106,29 @@ export default function CoachGamePage() {
     let msg: { en: string; bn: string };
 
     if (swing < -140 && evalBefore.bestMove) {
-      newArrows.push({
-        from,
-        to,
-        intent: "threat",
-      });
+      setIsBlunder(true);
+      newArrows.push({ from, to, intent: "threat" });
       newArrows.push({
         from: evalBefore.bestMove.from,
         to: evalBefore.bestMove.to,
         intent: "best",
       });
       msg = {
-        en: `Careful! ${prevMove.san} loses material. Better was ${evalBefore.bestMove.san} (Green arrow).`,
-        bn: `সাবধান! ${prevMove.san} ভুল চাল ছিল। সেরা চাল ছিল ${evalBefore.bestMove.san} (সবুজ অ্যারো)।`,
+        en: `Mistake! ${prevMove.san} drops material. Best move was ${evalBefore.bestMove.san} (Green arrow) — tap Undo to fix it!`,
+        bn: `ভুল চাল! ${prevMove.san} খেলায় পয়েন্ট নষ্ট হচ্ছে। সেরা চাল ছিল ${evalBefore.bestMove.san} (সবুজ অ্যারো) — Undo চাপুন!`,
       };
     } else {
+      setIsBlunder(false);
       newArrows.push({ from, to, intent: "best" });
       msg = {
-        en: `Solid move (${prevMove.san})! Keep controlling the center and watch tactics.`,
-        bn: `ভালো চাল (${prevMove.san})! কেন্দ্রের দখল ধরে রাখুন।`,
+        en: `Great move (${prevMove.san})! Good piece activity and board control.`,
+        bn: `দারুণ চাল (${prevMove.san})! আপনার গুটি ভালো পজিশনে যাচ্ছে।`,
       };
     }
 
     setArrows(newArrows);
     setCoachMessage(msg);
+    setMoveLog((prev) => [...prev, prevMove.san]);
     speakCoachLine(msg[language], language, Boolean(boardSettings.voiceEnabled));
     setFen(chess.fen());
     setLastMove({ from, to });
@@ -133,13 +147,31 @@ export default function CoachGamePage() {
     return true;
   };
 
+  const showHint = () => {
+    if (gameOverText) return;
+    const { bestMove } = findBestMove(chess.fen(), 2);
+    if (!bestMove) return;
+    setArrows([{ from: bestMove.from, to: bestMove.to, intent: "best" }]);
+    setIsBlunder(false);
+    setCoachMessage({
+      en: `Teacher Hint: Consider playing ${bestMove.san} (shown by the Green arrow).`,
+      bn: `টিচার হিন্ট: সবুজ অ্যারো অনুযায়ী ${bestMove.san} চালটি খেলে দেখতে পারেন।`,
+    });
+  };
+
   const startNewGame = (side: "white" | "black") => {
     chess.reset();
     setPlayerColor(side);
     setGameOverText(null);
     setArrows([]);
+    setIsBlunder(false);
+    setMoveLog([]);
     setLastMove(undefined);
     setFen(chess.fen());
+    setCoachMessage({
+      en: "New game started! Play your opening move.",
+      bn: "নতুন খেলা শুরু! আপনার ওপেনিং চাল দিন।",
+    });
     playChessSound("start", boardSettings.soundTheme, boardSettings.soundEnabled);
     if (side === "black") {
       playTeacherTurn(chess);
@@ -151,113 +183,200 @@ export default function CoachGamePage() {
     chess.undo();
     setFen(chess.fen());
     setArrows([]);
+    setIsBlunder(false);
     setGameOverText(null);
+    setMoveLog((prev) => prev.slice(0, Math.max(0, prev.length - 2)));
     setLastMove(undefined);
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0F766E] text-white">
-            <GraduationCap className="h-5 w-5" />
-          </div>
-          <h1 className="font-display text-xl font-bold text-[#181715] sm:text-2xl">
+    <div className="mx-auto max-w-6xl px-3 py-3 sm:px-6 sm:py-6">
+      {/* Top Compact Bar */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Link
+            href="/"
+            className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 text-xs font-bold text-[#0F172A]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Store
+          </Link>
+          <span className="font-display text-base font-bold text-[#0F172A] sm:text-xl">
             {language === "bn" ? "টিচারের সাথে খেলুন" : "Play With Teacher"}
-          </h1>
+          </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() =>
-              updateBoardSettings({ voiceEnabled: !boardSettings.voiceEnabled })
-            }
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#E5E2DA] bg-white px-3 text-xs font-bold text-[#181715]"
+            onClick={() => startNewGame("white")}
+            className={`rounded-lg px-2.5 py-1.5 text-xs font-bold ${
+              playerColor === "white"
+                ? "bg-[#15803D] text-white"
+                : "border border-[#E2E8F0] bg-white"
+            }`}
           >
-            {boardSettings.voiceEnabled ? (
-              <Volume2 className="h-3.5 w-3.5 text-[#0F766E]" />
-            ) : (
-              <VolumeX className="h-3.5 w-3.5 text-[#706B61]" />
-            )}
-            Voice
+            White
           </button>
           <button
             type="button"
-            onClick={handleUndo}
-            className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#E5E2DA] bg-white px-3 text-xs font-bold text-[#181715]"
+            onClick={() => startNewGame("black")}
+            className={`rounded-lg px-2.5 py-1.5 text-xs font-bold ${
+              playerColor === "black"
+                ? "bg-[#15803D] text-white"
+                : "border border-[#E2E8F0] bg-white"
+            }`}
           >
-            <Undo2 className="h-3.5 w-3.5" />
-            Undo
-          </button>
-          <button
-            type="button"
-            onClick={() => startNewGame(playerColor)}
-            className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#E5E2DA] bg-white px-3 text-xs font-bold text-[#181715]"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            New
+            Black
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-        <div className="chess-panel rounded-2xl p-3 sm:p-4 lg:col-span-6">
-          <EditorialBoard
-            id="coach-board"
-            fen={fen}
-            orientation={playerColor}
-            lastMove={lastMove}
-            arrows={arrows}
-            interactive={!gameOverText}
-            onMove={handlePlayerMove}
-          />
-        </div>
-
-        <div className="chess-panel space-y-4 rounded-2xl p-5 lg:col-span-6">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-[0.1em] text-[#0F766E]">
-              {language === "bn" ? "টিচার ফিডব্যাক" : "Teacher Feedback"}
-            </span>
-            <div className="flex gap-1.5">
-              <button
-                type="button"
-                onClick={() => startNewGame("white")}
-                className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
-                  playerColor === "white"
-                    ? "bg-[#181715] text-white"
-                    : "border border-[#E5E2DA] bg-white"
-                }`}
-              >
-                White
-              </button>
-              <button
-                type="button"
-                onClick={() => startNewGame("black")}
-                className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
-                  playerColor === "black"
-                    ? "bg-[#181715] text-white"
-                    : "border border-[#E5E2DA] bg-white"
-                }`}
-              >
-                Black
-              </button>
+      {/* Full-Viewport Chess.com-Style Layout */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
+        {/* Left/Top: Large Dominant Chessboard + Top Teacher Bar */}
+        <div className="space-y-3 lg:col-span-7">
+          {/* Teacher Commentary Banner RIGHT ABOVE BOARD (Large, Clear Chess.com Text) */}
+          <div
+            className={`flex items-start gap-3 rounded-xl border p-3.5 sm:p-4 ${
+              isBlunder
+                ? "border-[#FECACA] bg-[#FEF2F2]"
+                : "border-[#BBF7D0] bg-[#F0FDF4]"
+            }`}
+          >
+            <div
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white ${
+                isBlunder ? "bg-[#DC2626]" : "bg-[#15803D]"
+              }`}
+            >
+              <GraduationCap className="h-5 w-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#64748B]">
+                {language === "bn" ? "টিচার বলছেন" : "Chess Teacher"}
+              </p>
+              <p className="mt-0.5 text-base font-bold leading-snug text-[#0F172A] sm:text-lg">
+                {gameOverText || coachMessage[language]}
+              </p>
             </div>
           </div>
 
-          <p className="rounded-xl border border-[#E5E2DA] bg-[#FAF8F3] p-4 text-sm leading-relaxed text-[#181715]">
-            {gameOverText || coachMessage[language]}
-          </p>
+          {/* Full-Width Crisp Chessboard */}
+          <div className="mx-auto w-full max-w-[560px] lg:max-w-none">
+            <EditorialBoard
+              id="coach-board"
+              fen={fen}
+              orientation={playerColor}
+              lastMove={lastMove}
+              arrows={arrows}
+              interactive={!gameOverText}
+              onMove={handlePlayerMove}
+            />
+          </div>
 
-          <div className="flex items-center gap-4 text-[11px] font-semibold text-[#706B61]">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#0F766E]" />
-              Best Move
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#DC2626]" />
-              Mistake / Blunder
-            </span>
+          {/* Bottom Controls Bar */}
+          <div className="grid grid-cols-4 gap-2">
+            <button
+              type="button"
+              onClick={showHint}
+              className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-bold text-[#0F172A] hover:border-[#15803D]"
+            >
+              <Lightbulb className="h-4 w-4 text-[#F59E0B]" />
+              <span>Hint</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleUndo}
+              className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-bold text-[#0F172A] hover:border-[#15803D]"
+            >
+              <Undo2 className="h-4 w-4" />
+              <span>Undo</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                updateBoardSettings({ voiceEnabled: !boardSettings.voiceEnabled })
+              }
+              className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-bold text-[#0F172A] hover:border-[#15803D]"
+            >
+              {boardSettings.voiceEnabled ? (
+                <Volume2 className="h-4 w-4 text-[#15803D]" />
+              ) : (
+                <VolumeX className="h-4 w-4 text-[#64748B]" />
+              )}
+              <span>Voice</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => startNewGame(playerColor)}
+              className="btn-chess-primary flex h-11 items-center justify-center gap-1.5 rounded-xl text-xs font-bold"
+            >
+              <RotateCcw className="h-4 w-4" />
+              <span>New</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Right Panel: Move History, Legend & Free Demo Drill Link */}
+        <div className="space-y-4 lg:col-span-5">
+          <div className="chess-panel space-y-3 rounded-xl p-4 sm:p-5">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-base font-bold text-[#0F172A]">
+                {language === "bn" ? "চাল তালিকা (Move List)" : "Move History"}
+              </h2>
+              <span className="font-mono-code text-xs font-bold text-[#64748B]">
+                {Math.ceil(moveLog.length / 2)} moves
+              </span>
+            </div>
+
+            <div className="flex min-h-[96px] flex-wrap content-start gap-1.5 rounded-xl border border-[#E2E8F0] bg-white p-3">
+              {moveLog.length === 0 ? (
+                <span className="text-xs text-[#64748B]">
+                  Moves will appear here as you play...
+                </span>
+              ) : (
+                moveLog.map((san, idx) => (
+                  <span
+                    key={`${san}-${idx}`}
+                    className="rounded-md bg-[#F8FAFC] px-2 py-0.5 font-mono-code text-xs font-bold text-[#0F172A]"
+                  >
+                    {idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}.` : ""}
+                    {san}
+                  </span>
+                ))
+              )}
+            </div>
+
+            <div className="flex items-center gap-4 text-xs font-semibold text-[#64748B]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded-full bg-[#16A34A]" />
+                Best Move
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded-full bg-[#EF4444]" />
+                Mistake
+              </span>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] p-4">
+            <h3 className="font-display text-sm font-bold text-[#0F172A]">
+              {language === "bn"
+                ? "ফ্রি গ্যাম্বিট ড্রিল প্র্যাকটিস করুন"
+                : "Practice Free Gambit Drills"}
+            </h3>
+            <p className="mt-1 text-xs text-[#334155]">
+              {language === "bn"
+                ? "স্ট্যাফোর্ড গ্যাম্বিট ট্র্যাপটি যতবার খুশি বোর্ডে প্র্যাকটিস করুন।"
+                : "Drill the 8-move Stafford Gambit trap unlimited times for free."}
+            </p>
+            <Link
+              href="/practice/stafford-8-move-mate"
+              className="btn-chess-primary mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl text-xs font-bold"
+            >
+              <Swords className="h-4 w-4" />
+              <span>Practice Stafford Trap (Free)</span>
+            </Link>
           </div>
         </div>
       </div>

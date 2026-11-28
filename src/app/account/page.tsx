@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import {
   BookOpen,
+  Camera,
   ChevronRight,
   LogOut,
   MessageSquarePlus,
@@ -22,12 +23,32 @@ const RATING_PILLS: Array<{ value: SkillLevel; label: string }> = [
 ];
 
 export default function AccountPage() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, updateUserProfile } = useAuth();
   const { quizProfile, saveQuizProfile, language, setLanguage, showToast } =
     useAcademyStore();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const currentSkill = quizProfile?.skillLevel || "casual-under-800";
+
+  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      if (typeof reader.result === "string") {
+        try {
+          await updateUserProfile({ avatarUrl: reader.result });
+          showToast({
+            type: "success",
+            title: language === "bn" ? "প্রোফাইল ছবি আপডেট হয়েছে" : "Profile photo updated",
+          });
+        } catch {
+          showToast({ type: "error", title: "Could not save photo" });
+        }
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleSelectSkill = (skill: SkillLevel) => {
     saveQuizProfile({
@@ -46,9 +67,30 @@ export default function AccountPage() {
       {/* Minimalist User Header */}
       <div className="chess-panel rounded-xl p-5">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#15803D] text-white">
-            <User className="h-5 w-5" />
-          </div>
+          <label className="relative flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-[#15803D] text-white">
+            {user?.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={user.name}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <User className="h-6 w-6" />
+            )}
+            {user && (
+              <>
+                <span className="absolute inset-x-0 bottom-0 flex h-5 items-center justify-center bg-black/50">
+                  <Camera className="h-3 w-3 text-white" />
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleAvatarUpload}
+                  className="hidden"
+                />
+              </>
+            )}
+          </label>
           <div className="min-w-0 flex-1">
             <h1 className="font-display truncate text-lg font-bold text-[#111827]">
               {user ? user.name : language === "bn" ? "গেস্ট প্লেয়ার" : "Guest Player"}

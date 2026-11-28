@@ -20,6 +20,7 @@ export interface BoardSettings {
 export interface QuizProfile {
   ageGroup: AgeGroup;
   skillLevel: SkillLevel;
+  goal?: string;
   completedAt: string;
 }
 
@@ -30,6 +31,8 @@ export interface UserAccount {
   email: string;
   phone?: string;
   age?: number;
+  avatarUrl?: string | null;
+  emailVerified?: boolean;
   provider: "google" | "email" | "phone";
   acceptedTermsAt?: string;
   createdAt: string;

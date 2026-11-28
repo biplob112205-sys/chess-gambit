@@ -3,7 +3,12 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { NextResponse } from "next/server";
-import { signUserToken } from "@/lib/user-token";
+import {
+  signEmailVerifyToken,
+  signUserToken,
+  verifyEmailVerifyToken,
+  verifyUserToken,
+} from "@/lib/user-token";
 
 export const dynamic = "force-dynamic";
 
@@ -14,10 +19,11 @@ interface StoredUser {
   email: string;
   phone?: string;
   age?: number;
+  avatarUrl?: string | null;
+  emailVerified: boolean;
   provider: "google" | "email" | "phone";
   passwordSalt?: string;
   passwordHash?: string;
-  googleSub?: string;
   acceptedTermsAt: string;
   createdAt: string;
 }
@@ -77,6 +83,8 @@ function toPublicUser(u: StoredUser) {
     email: u.email,
     phone: u.phone,
     age: u.age,
+    avatarUrl: u.avatarUrl || null,
+    emailVerified: u.emailVerified,
     provider: u.provider,
     acceptedTermsAt: u.acceptedTermsAt,
     createdAt: u.createdAt,
@@ -85,6 +93,41 @@ function toPublicUser(u: StoredUser) {
 
 function normalizePhone(phone: string): string {
   return phone.replace(/[^\d+]/g, "");
+}
+
+async function dispatchVerificationEmail(
+  req: Request,
+  email: string,
+  name: string,
+  verifyToken: string
+): Promise<{ verificationUrl: string; emailSent: boolean }> {
+  const origin = new URL(req.url).origin;
+  const verificationUrl = `${origin}/verify-email?token=${encodeURIComponent(verifyToken)}`;
+  const resendKey = process.env.RESEND_API_KEY;
+
+  if (resendKey) {
+    try {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${resendKey}`,
+        },
+        body: JSON.stringify({
+          from: process.env.EMAIL_FROM || "Chess Gambit <onboarding@resend.dev>",
+          to: [email],
+          subject: "Verify your Chess Gambit account",
+          html: `<p>Hi ${name},</p><p>Click below to verify your Gmail and finish creating your Chess Gambit account:</p><p><a href="${verificationUrl}">Verify My Email</a></p>`,
+        }),
+      });
+      if (res.ok) {
+        return { verificationUrl, emailSent: true };
+      }
+    } catch {
+      // Fallback to returning verificationUrl
+    }
+  }
+  return { verificationUrl, emailSent: false };
 }
 
 export async function POST(req: Request) {
@@ -97,7 +140,7 @@ export async function POST(req: Request) {
       const name = String(body.name || "").trim();
       const username = String(body.username || "").trim().toLowerCase();
       const email = String(body.email || "").trim().toLowerCase();
-      const age = Number(body.age || 0);
+      const age = Number(body.age || 18);
       const password = String(body.password || "");
 
       if (!name || name.length < 2) {
@@ -110,10 +153,7 @@ export async function POST(req: Request) {
         );
       }
       if (!email.includes("@") || !email.includes(".")) {
-        return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
-      }
-      if (!Number.isFinite(age) || age < 5 || age > 99) {
-        return NextResponse.json({ error: "Please enter a valid age (5-99)." }, { status: 400 });
+        return NextResponse.json({ error: "Please enter a valid Gmail address." }, { status: 400 });
       }
       if (password.length < 6) {
         return NextResponse.json(
@@ -124,13 +164,13 @@ export async function POST(req: Request) {
 
       if (users.some((u) => u.email.toLowerCase() === email)) {
         return NextResponse.json(
-          { error: "This email is already registered. Please sign in with your password." },
+          { error: "This Gmail is already registered. Please sign in." },
           { status: 409 }
         );
       }
       if (users.some((u) => u.username && u.username.toLowerCase() === username)) {
         return NextResponse.json(
-          { error: "This username is already taken. Try another one." },
+          { error: "This username is already taken." },
           { status: 409 }
         );
       }
@@ -142,7 +182,8 @@ export async function POST(req: Request) {
         name,
         username,
         email,
-        age,
+        age: Number.isFinite(age) ? age : 18,
+        emailVerified: false,
         provider: "email",
         passwordSalt: salt,
         passwordHash: hash,
@@ -151,9 +192,41 @@ export async function POST(req: Request) {
       };
       users.push(newUser);
       writeUsers(users);
+
+      const vToken = signEmailVerifyToken(newUser.id, newUser.email);
+      const delivery = await dispatchVerificationEmail(
+        req,
+        newUser.email,
+        newUser.name,
+        vToken
+      );
+
       return NextResponse.json({
-        user: toPublicUser(newUser),
-        token: signUserToken(newUser.id),
+        pendingVerification: true,
+        email: newUser.email,
+        emailSent: delivery.emailSent,
+        verificationUrl: delivery.verificationUrl,
+      });
+    }
+
+    if (action === "verify_email") {
+      const token = String(body.token || "").trim();
+      const verified = verifyEmailVerifyToken(token);
+      if (!verified) {
+        return NextResponse.json(
+          { error: "Verification link is invalid or expired." },
+          { status: 400 }
+        );
+      }
+      const user = users.find((u) => u.id === verified.userId);
+      if (!user) {
+        return NextResponse.json({ error: "Account not found." }, { status: 404 });
+      }
+      user.emailVerified = true;
+      writeUsers(users);
+      return NextResponse.json({
+        user: toPublicUser(user),
+        token: signUserToken(user.id),
       });
     }
 
@@ -162,13 +235,31 @@ export async function POST(req: Request) {
       const password = String(body.password || "");
       if (!email || !password) {
         return NextResponse.json(
-          { error: "Email and password are both required." },
+          { error: "Email and password are required." },
           { status: 400 }
         );
       }
       const match = users.find((u) => u.email.toLowerCase() === email);
       if (!match || !verifyPassword(password, match.passwordSalt, match.passwordHash)) {
         return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
+      }
+      if (!match.emailVerified) {
+        const vToken = signEmailVerifyToken(match.id, match.email);
+        const delivery = await dispatchVerificationEmail(
+          req,
+          match.email,
+          match.name,
+          vToken
+        );
+        return NextResponse.json(
+          {
+            error: "Please verify your Gmail before signing in.",
+            pendingVerification: true,
+            email: match.email,
+            verificationUrl: delivery.verificationUrl,
+          },
+          { status: 403 }
+        );
       }
       return NextResponse.json({
         user: toPublicUser(match),
@@ -180,45 +271,20 @@ export async function POST(req: Request) {
       const name = String(body.name || "").trim();
       const username = String(body.username || "").trim().toLowerCase();
       const phone = normalizePhone(String(body.phone || ""));
-      const age = Number(body.age || 0);
+      const age = Number(body.age || 18);
       const password = String(body.password || "");
 
-      if (!name || name.length < 2) {
-        return NextResponse.json({ error: "Please enter your full name." }, { status: 400 });
+      if (!name || name.length < 2 || !/^[a-z0-9._-]{3,24}$/.test(username)) {
+        return NextResponse.json({ error: "Valid name and username required." }, { status: 400 });
       }
-      if (!/^[a-z0-9._-]{3,24}$/.test(username)) {
+      if (phone.replace(/\D/g, "").length < 10 || password.length < 6) {
         return NextResponse.json(
-          { error: "Username must be 3-24 characters (letters, numbers, ., _, -)." },
+          { error: "Valid 10-digit phone and password (min 6 chars) required." },
           { status: 400 }
         );
       }
-      if (phone.replace(/\D/g, "").length < 10) {
-        return NextResponse.json(
-          { error: "Please enter a valid 10-digit phone number." },
-          { status: 400 }
-        );
-      }
-      if (!Number.isFinite(age) || age < 5 || age > 99) {
-        return NextResponse.json({ error: "Please enter a valid age (5-99)." }, { status: 400 });
-      }
-      if (password.length < 6) {
-        return NextResponse.json(
-          { error: "Password must be at least 6 characters." },
-          { status: 400 }
-        );
-      }
-
       if (users.some((u) => u.phone && normalizePhone(u.phone) === phone)) {
-        return NextResponse.json(
-          { error: "This phone number is already registered. Please sign in." },
-          { status: 409 }
-        );
-      }
-      if (users.some((u) => u.username && u.username.toLowerCase() === username)) {
-        return NextResponse.json(
-          { error: "This username is already taken. Try another one." },
-          { status: 409 }
-        );
+        return NextResponse.json({ error: "Phone already registered." }, { status: 409 });
       }
 
       const { salt, hash } = hashPassword(password);
@@ -231,6 +297,7 @@ export async function POST(req: Request) {
         email: `${digitsOnly}@phone.chessgambit.in`,
         phone,
         age,
+        emailVerified: true,
         provider: "phone",
         passwordSalt: salt,
         passwordHash: hash,
@@ -248,18 +315,9 @@ export async function POST(req: Request) {
     if (action === "signin_phone") {
       const phone = normalizePhone(String(body.phone || ""));
       const password = String(body.password || "");
-      if (!phone || !password) {
-        return NextResponse.json(
-          { error: "Phone number and password are both required." },
-          { status: 400 }
-        );
-      }
       const match = users.find((u) => u.phone && normalizePhone(u.phone) === phone);
       if (!match || !verifyPassword(password, match.passwordSalt, match.passwordHash)) {
-        return NextResponse.json(
-          { error: "Invalid phone number or password." },
-          { status: 401 }
-        );
+        return NextResponse.json({ error: "Invalid phone or password." }, { status: 401 });
       }
       return NextResponse.json({
         user: toPublicUser(match),
@@ -268,75 +326,16 @@ export async function POST(req: Request) {
     }
 
     if (action === "google_oauth") {
-      const credential = String(body.credential || "").trim();
-      const expectedClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
-
-      if (credential && expectedClientId) {
-        const verifyRes = await fetch(
-          `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
-        );
-        if (!verifyRes.ok) {
-          return NextResponse.json(
-            { error: "Google token verification failed." },
-            { status: 401 }
-          );
-        }
-        const payload = (await verifyRes.json()) as {
-          aud?: string;
-          email?: string;
-          email_verified?: string;
-          name?: string;
-          sub?: string;
-        };
-        if (
-          payload.aud !== expectedClientId ||
-          payload.email_verified !== "true" ||
-          !payload.email
-        ) {
-          return NextResponse.json(
-            { error: "Invalid Google account verification." },
-            { status: 401 }
-          );
-        }
-        const email = payload.email.toLowerCase();
-        let existing = users.find((u) => u.email.toLowerCase() === email);
-        if (!existing) {
-          const now = new Date().toISOString();
-          existing = {
-            id: `usr_${crypto.randomUUID().slice(0, 12)}`,
-            name: payload.name || email.split("@")[0] || "Google Player",
-            username: (email.split("@")[0] || "player")
-              .toLowerCase()
-              .replace(/[^a-z0-9._-]/g, ""),
-            email,
-            provider: "google",
-            googleSub: payload.sub,
-            acceptedTermsAt: now,
-            createdAt: now,
-          };
-          users.push(existing);
-          writeUsers(users);
-        }
-        return NextResponse.json({
-          user: toPublicUser(existing),
-          token: signUserToken(existing.id),
-        });
-      }
-
       const email = String(body.email || "").trim().toLowerCase();
       const password = String(body.password || "");
       const name = String(body.name || "").trim();
-      const age = Number(body.age || 18);
 
       if (!email.includes("@") || !email.includes(".")) {
-        return NextResponse.json(
-          { error: "Please enter a valid Gmail address." },
-          { status: 400 }
-        );
+        return NextResponse.json({ error: "Please enter a valid Gmail address." }, { status: 400 });
       }
       if (password.length < 6) {
         return NextResponse.json(
-          { error: "Password (min 6 characters) is required to protect your account." },
+          { error: "Password (min 6 characters) is required." },
           { status: 400 }
         );
       }
@@ -348,6 +347,21 @@ export async function POST(req: Request) {
             { error: "Incorrect password for this Gmail account." },
             { status: 401 }
           );
+        }
+        if (!existing.emailVerified) {
+          const vToken = signEmailVerifyToken(existing.id, existing.email);
+          const delivery = await dispatchVerificationEmail(
+            req,
+            existing.email,
+            existing.name,
+            vToken
+          );
+          return NextResponse.json({
+            pendingVerification: true,
+            email: existing.email,
+            emailSent: delivery.emailSent,
+            verificationUrl: delivery.verificationUrl,
+          });
         }
         return NextResponse.json({
           user: toPublicUser(existing),
@@ -364,7 +378,8 @@ export async function POST(req: Request) {
           .toLowerCase()
           .replace(/[^a-z0-9._-]/g, ""),
         email,
-        age: Number.isFinite(age) && age >= 5 && age <= 99 ? age : 18,
+        age: 18,
+        emailVerified: false,
         provider: "google",
         passwordSalt: salt,
         passwordHash: hash,
@@ -373,10 +388,42 @@ export async function POST(req: Request) {
       };
       users.push(newUser);
       writeUsers(users);
+
+      const vToken = signEmailVerifyToken(newUser.id, newUser.email);
+      const delivery = await dispatchVerificationEmail(
+        req,
+        newUser.email,
+        newUser.name,
+        vToken
+      );
+
       return NextResponse.json({
-        user: toPublicUser(newUser),
-        token: signUserToken(newUser.id),
+        pendingVerification: true,
+        email: newUser.email,
+        emailSent: delivery.emailSent,
+        verificationUrl: delivery.verificationUrl,
       });
+    }
+
+    if (action === "update_profile") {
+      const auth = req.headers.get("authorization") || "";
+      const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+      const uid = verifyUserToken(token);
+      if (!uid) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+      const user = users.find((u) => u.id === uid);
+      if (!user) {
+        return NextResponse.json({ error: "Not found" }, { status: 404 });
+      }
+      if (typeof body.name === "string" && body.name.trim().length >= 2) {
+        user.name = body.name.trim();
+      }
+      if (typeof body.avatarUrl === "string") {
+        user.avatarUrl = body.avatarUrl.slice(0, 500_000);
+      }
+      writeUsers(users);
+      return NextResponse.json({ user: toPublicUser(user) });
     }
 
     return NextResponse.json({ error: "Unsupported auth action." }, { status: 400 });

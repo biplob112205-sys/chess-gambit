@@ -94,24 +94,38 @@ export default function DrillPlayerPage({
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
-      <div className="flex items-center justify-between text-xs font-bold text-[#706B61]">
-        <Link href="/practice" className="inline-flex items-center gap-1 hover:text-[#181715]">
+    <div className="mx-auto max-w-5xl space-y-4 px-3 py-4 sm:px-6 sm:py-8">
+      <div className="flex items-center justify-between text-xs font-bold text-[#64748B]">
+        <Link href="/practice" className="inline-flex items-center gap-1 hover:text-[#0F172A]">
           <ArrowLeft className="h-3.5 w-3.5" />
           All Drills
         </Link>
         <button
           type="button"
           onClick={resetDrill}
-          className="inline-flex items-center gap-1 text-[#181715]"
+          className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-[#0F172A]"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           Reset
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-start">
-        <div className="chess-panel rounded-2xl p-3 sm:p-4 md:col-span-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+        <div className="space-y-3 lg:col-span-7">
+          {/* Large Clear Commentary Banner Above Board */}
+          <div className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] p-3.5 sm:p-4">
+            <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#15803D]">
+              {drill.category} · Move {stepIdx + 1} / {drill.moves.length}
+            </p>
+            <p className="mt-0.5 text-base font-bold text-[#0F172A] sm:text-lg">
+              {solved
+                ? language === "bn"
+                  ? "অসাধারণ! ট্র্যাপ সম্পন্ন হয়েছে।"
+                  : "Trap Completed! Play again anytime."
+                : currentStep?.explanation[language]}
+            </p>
+          </div>
+
           <EditorialBoard
             id={`drill-${drill.slug}`}
             fen={fen}
@@ -123,27 +137,27 @@ export default function DrillPlayerPage({
           />
         </div>
 
-        <div className="chess-panel space-y-4 rounded-2xl p-5 md:col-span-6">
-          <h1 className="font-display text-xl font-bold text-[#181715]">
+        <div className="chess-panel space-y-4 rounded-xl p-5 lg:col-span-5">
+          <h1 className="font-display text-xl font-bold text-[#0F172A]">
             {drill.title[language]}
           </h1>
 
           {solved ? (
-            <div className="space-y-3 rounded-xl border border-[#0F766E]/30 bg-[#ECFDF5] p-4">
-              <p className="flex items-center gap-2 text-sm font-bold text-[#0F766E]">
+            <div className="space-y-3 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] p-4">
+              <p className="flex items-center gap-2 text-sm font-bold text-[#15803D]">
                 <CheckCircle2 className="h-4 w-4" />
                 {language === "bn" ? "অসাধারণ! ট্র্যাপ সফল হয়েছে।" : "Trap Completed!"}
               </p>
               <button
                 type="button"
                 onClick={resetDrill}
-                className="btn-chess-primary h-10 w-full rounded-xl text-xs font-bold text-white"
+                className="btn-chess-primary h-11 w-full rounded-xl text-xs font-bold"
               >
-                Play Again
+                Practice Again (Unlimited)
               </button>
             </div>
           ) : (
-            <p className="text-sm text-[#4A4741]">
+            <p className="text-sm leading-relaxed text-[#475569]">
               {currentStep?.explanation[language]}
             </p>
           )}

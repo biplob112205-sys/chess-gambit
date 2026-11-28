@@ -738,15 +738,15 @@ export const PRACTICE_DRILLS: PracticeDrill[] = [
     category: "Stafford Gambit",
     difficulty: "Beginner",
     orientation: "black",
-    startFen: staffordTrapLine.fens[10],
+    startFen: staffordTrapLine.fens[11],
     moves: [
       {
         playerFrom: "f6",
         playerTo: "e4",
         opponentReplySan: "Bxd8",
         explanation: {
-          en: "Sacrifice the Queen to open the f2 diagonal!",
-          bn: "f2 ডায়াগোনাল খুলতে কুইন স্যাক্রিফাইস করুন!",
+          en: "Play Nxe4 (f6 → e4), sacrificing the Queen on d8 to open the deadly f2 diagonal!",
+          bn: "নাইট f6 → e4 (Nxe4) চালুন! d8-এ কুইন স্যাক্রিফাইস করে f2 ডায়াগোনাল খুলে দিন।",
         },
         arrows: [{ from: "f6", to: "e4", intent: "best" }],
       },

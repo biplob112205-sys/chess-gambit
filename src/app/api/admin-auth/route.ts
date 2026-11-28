@@ -1,6 +1,9 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import {
+  appendAuditLog,
+  buildAdminCookieHeader,
+  clearAdminCookieHeader,
   getStaffFromRequest,
   hashStaffPassword,
   readAdminStore,
@@ -10,11 +13,23 @@ import {
   type AdminPermissions,
   type StaffAccount,
 } from "@/lib/orders-server";
+import {
+  checkRateLimit,
+  clearRateLimit,
+  getClientIp,
+  recordRateLimitHit,
+  timingSafeStringEqual,
+  verifySameOrigin,
+} from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
 const OWNER_MASTER_CODE =
   process.env.OWNER_SETUP_CODE || "BIPLOB-OWNER-2026";
+
+const AUTH_MAX_ATTEMPTS = 5;
+const AUTH_WINDOW_MS = 15 * 60 * 1000;
+const AUTH_LOCKOUT_MS = 15 * 60 * 1000;
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -51,16 +66,54 @@ export async function GET(req: Request) {
           }))
         : [],
     activeOtc: staff.role === "owner" ? store.activeOtc : null,
+    auditLogs: staff.role === "owner" ? store.auditLogs : [],
   });
 }
 
 export async function POST(req: Request) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json(
+      { error: "Cross-origin request blocked." },
+      { status: 403 }
+    );
+  }
+
+  const ip = getClientIp(req);
+
   try {
     const body = (await req.json()) as Record<string, unknown>;
     const action = String(body.action || "");
+
+    if (action === "logout") {
+      const current = getStaffFromRequest(req);
+      if (current) {
+        const store = readAdminStore();
+        appendAuditLog(store, {
+          actorEmail: current.email,
+          actorRole: current.role,
+          action: "LOGOUT",
+          ip,
+          status: "success",
+        });
+        writeAdminStore(store);
+      }
+      const res = NextResponse.json({ ok: true });
+      res.headers.set("Set-Cookie", clearAdminCookieHeader());
+      return res;
+    }
+
     const store = readAdminStore();
 
     if (action === "first_time_setup") {
+      const rlKey = `admin_setup:${ip}`;
+      const rl = checkRateLimit(rlKey, AUTH_MAX_ATTEMPTS, AUTH_WINDOW_MS, AUTH_LOCKOUT_MS);
+      if (!rl.allowed) {
+        return NextResponse.json(
+          { error: `Too many failed attempts. Try again in ${rl.retryAfterSec}s.` },
+          { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+        );
+      }
+
       if (store.staff.some((s) => s.role === "owner")) {
         return NextResponse.json(
           { error: "Owner account is already set up. Please sign in." },
@@ -72,19 +125,30 @@ export async function POST(req: Request) {
       const password = String(body.password || "");
       const code = String(body.code || "").trim();
 
-      if (code !== OWNER_MASTER_CODE) {
+      if (!timingSafeStringEqual(code, OWNER_MASTER_CODE)) {
+        recordRateLimitHit(rlKey, AUTH_MAX_ATTEMPTS, AUTH_WINDOW_MS, AUTH_LOCKOUT_MS);
+        appendAuditLog(store, {
+          actorEmail: email || "unknown",
+          actorRole: "guest",
+          action: "OWNER_SETUP_FAILED",
+          ip,
+          status: "failed",
+          detail: "Invalid Owner setup code",
+        });
+        writeAdminStore(store);
         return NextResponse.json(
           { error: "Invalid Owner setup code." },
           { status: 403 }
         );
       }
-      if (!email.includes("@") || password.length < 6) {
+      if (!email.includes("@") || password.length < 8) {
         return NextResponse.json(
-          { error: "Valid Gmail and password (min 6 chars) required." },
+          { error: "Valid Gmail and strong password (min 8 chars) required." },
           { status: 400 }
         );
       }
 
+      clearRateLimit(rlKey);
       const { salt, hash } = hashStaffPassword(password);
       const owner: StaffAccount = {
         id: `stf_${crypto.randomUUID().slice(0, 10)}`,
@@ -93,6 +157,7 @@ export async function POST(req: Request) {
         role: "owner",
         passwordSalt: salt,
         passwordHash: hash,
+        tokenVersion: 1,
         permissions: {
           canApprovePayments: true,
           canManagePdfs: true,
@@ -103,10 +168,18 @@ export async function POST(req: Request) {
         createdAt: new Date().toISOString(),
       };
       store.staff.push(owner);
+      appendAuditLog(store, {
+        actorEmail: owner.email,
+        actorRole: "owner",
+        action: "OWNER_SETUP_SUCCESS",
+        ip,
+        status: "success",
+      });
       writeAdminStore(store);
 
-      return NextResponse.json({
-        token: signAdminToken(owner),
+      const token = signAdminToken(owner);
+      const res = NextResponse.json({
+        authenticated: true,
         me: {
           id: owner.id,
           email: owner.email,
@@ -115,39 +188,50 @@ export async function POST(req: Request) {
           permissions: owner.permissions,
         },
       });
+      res.headers.set("Set-Cookie", buildAdminCookieHeader(token));
+      return res;
     }
 
-    if (action === "login") {
+    if (action === "login" || action === "login_otc") {
       const email = String(body.email || "").trim().toLowerCase();
       const password = String(body.password || "");
-      const match = store.staff.find((s) => s.email.toLowerCase() === email);
-      if (!match || !verifyStaffPassword(password, match.passwordSalt, match.passwordHash)) {
+      const otc = String(body.otc || "").trim();
+      const rlKey = `admin_login:${ip}:${email || "anon"}`;
+      const rl = checkRateLimit(rlKey, AUTH_MAX_ATTEMPTS, AUTH_WINDOW_MS, AUTH_LOCKOUT_MS);
+
+      if (!rl.allowed) {
+        appendAuditLog(store, {
+          actorEmail: email || "unknown",
+          actorRole: "unknown",
+          action: "LOGIN_LOCKOUT",
+          ip,
+          status: "blocked",
+          detail: `Locked for ${rl.retryAfterSec}s`,
+        });
+        writeAdminStore(store);
         return NextResponse.json(
-          { error: "Invalid staff credentials." },
-          { status: 401 }
+          {
+            error: `Too many failed attempts. Account locked for ${Math.ceil(rl.retryAfterSec / 60)} min.`,
+          },
+          { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
         );
       }
-      return NextResponse.json({
-        token: signAdminToken(match),
-        me: {
-          id: match.id,
-          email: match.email,
-          name: match.name,
-          role: match.role,
-          permissions: match.permissions,
-        },
-      });
-    }
-
-    if (action === "login_otc") {
-      const otc = String(body.otc || "").trim();
-      const email = String(body.email || "").trim().toLowerCase();
-      const password = String(body.password || "");
 
       const match = store.staff.find((s) => s.email.toLowerCase() === email);
       if (match && verifyStaffPassword(password, match.passwordSalt, match.passwordHash)) {
-        return NextResponse.json({
-          token: signAdminToken(match),
+        clearRateLimit(rlKey);
+        appendAuditLog(store, {
+          actorEmail: match.email,
+          actorRole: match.role,
+          action: "LOGIN_SUCCESS",
+          ip,
+          status: "success",
+        });
+        writeAdminStore(store);
+
+        const token = signAdminToken(match);
+        const res = NextResponse.json({
+          authenticated: true,
           me: {
             id: match.id,
             email: match.email,
@@ -156,17 +240,35 @@ export async function POST(req: Request) {
             permissions: match.permissions,
           },
         });
+        res.headers.set("Set-Cookie", buildAdminCookieHeader(token));
+        return res;
       }
 
       if (
+        action === "login_otc" &&
+        otc &&
         store.activeOtc &&
-        store.activeOtc.code === otc &&
-        new Date(store.activeOtc.expiresAt).getTime() > Date.now()
+        new Date(store.activeOtc.expiresAt).getTime() > Date.now() &&
+        timingSafeStringEqual(store.activeOtc.code, otc)
       ) {
         const owner = store.staff.find((s) => s.role === "owner");
         if (owner) {
-          return NextResponse.json({
-            token: signAdminToken(owner),
+          clearRateLimit(rlKey);
+          // Single-use OTC: invalidate immediately after use
+          store.activeOtc = null;
+          appendAuditLog(store, {
+            actorEmail: owner.email,
+            actorRole: owner.role,
+            action: "LOGIN_OTC_SUCCESS",
+            ip,
+            status: "success",
+            detail: "Single-use OTC consumed",
+          });
+          writeAdminStore(store);
+
+          const token = signAdminToken(owner);
+          const res = NextResponse.json({
+            authenticated: true,
             me: {
               id: owner.id,
               email: owner.email,
@@ -175,10 +277,26 @@ export async function POST(req: Request) {
               permissions: owner.permissions,
             },
           });
+          res.headers.set("Set-Cookie", buildAdminCookieHeader(token));
+          return res;
         }
       }
 
-      return NextResponse.json({ error: "Invalid credentials or OTC." }, { status: 401 });
+      recordRateLimitHit(rlKey, AUTH_MAX_ATTEMPTS, AUTH_WINDOW_MS, AUTH_LOCKOUT_MS);
+      appendAuditLog(store, {
+        actorEmail: email || "unknown",
+        actorRole: "unknown",
+        action: "LOGIN_FAILED",
+        ip,
+        status: "failed",
+        detail: otc ? "Invalid credentials or OTC" : "Invalid staff credentials",
+      });
+      writeAdminStore(store);
+
+      return NextResponse.json(
+        { error: "Invalid credentials or OTC." },
+        { status: 401 }
+      );
     }
 
     // Protected Owner-only actions
@@ -191,14 +309,52 @@ export async function POST(req: Request) {
     }
 
     if (action === "generate_otc") {
-      const code = `CGA-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+      const code = `CGA-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
       store.activeOtc = {
         code,
         createdAt: new Date().toISOString(),
         expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
       };
+      appendAuditLog(store, {
+        actorEmail: requester.email,
+        actorRole: requester.role,
+        action: "OTC_GENERATED",
+        ip,
+        status: "success",
+      });
       writeAdminStore(store);
       return NextResponse.json({ activeOtc: store.activeOtc });
+    }
+
+    if (action === "revoke_otc") {
+      store.activeOtc = null;
+      appendAuditLog(store, {
+        actorEmail: requester.email,
+        actorRole: requester.role,
+        action: "OTC_REVOKED",
+        ip,
+        status: "success",
+      });
+      writeAdminStore(store);
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === "revoke_all_sessions") {
+      for (const s of store.staff) {
+        s.tokenVersion = (s.tokenVersion ?? 1) + 1;
+      }
+      store.activeOtc = null;
+      appendAuditLog(store, {
+        actorEmail: requester.email,
+        actorRole: requester.role,
+        action: "ALL_SESSIONS_REVOKED",
+        ip,
+        status: "success",
+      });
+      writeAdminStore(store);
+      const res = NextResponse.json({ ok: true });
+      res.headers.set("Set-Cookie", clearAdminCookieHeader());
+      return res;
     }
 
     if (action === "create_admin") {
@@ -206,9 +362,9 @@ export async function POST(req: Request) {
       const name = String(body.name || "Admin").trim();
       const password = String(body.password || "");
       const permissions = (body.permissions || {}) as Partial<AdminPermissions>;
-      if (!email.includes("@") || password.length < 6) {
+      if (!email.includes("@") || password.length < 8) {
         return NextResponse.json(
-          { error: "Valid email and password (min 6 chars) required." },
+          { error: "Valid email and strong password (min 8 chars) required." },
           { status: 400 }
         );
       }
@@ -223,6 +379,7 @@ export async function POST(req: Request) {
         role: "admin",
         passwordSalt: salt,
         passwordHash: hash,
+        tokenVersion: 1,
         permissions: {
           canApprovePayments: Boolean(permissions.canApprovePayments ?? true),
           canManagePdfs: Boolean(permissions.canManagePdfs ?? false),
@@ -233,13 +390,36 @@ export async function POST(req: Request) {
         createdAt: new Date().toISOString(),
       };
       store.staff.push(admin);
+      appendAuditLog(store, {
+        actorEmail: requester.email,
+        actorRole: requester.role,
+        action: "STAFF_CREATED",
+        target: admin.email,
+        ip,
+        status: "success",
+      });
       writeAdminStore(store);
       return NextResponse.json({ created: admin.id });
     }
 
     if (action === "remove_admin") {
       const id = String(body.id || "");
-      store.staff = store.staff.filter((s) => s.id !== id || s.role === "owner");
+      const target = store.staff.find((s) => s.id === id);
+      if (!target || target.role === "owner") {
+        return NextResponse.json(
+          { error: "Cannot remove Owner account." },
+          { status: 400 }
+        );
+      }
+      store.staff = store.staff.filter((s) => s.id !== id);
+      appendAuditLog(store, {
+        actorEmail: requester.email,
+        actorRole: requester.role,
+        action: "STAFF_REMOVED",
+        target: target.email,
+        ip,
+        status: "success",
+      });
       writeAdminStore(store);
       return NextResponse.json({ ok: true });
     }

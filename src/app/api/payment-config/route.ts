@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import {
+  appendAuditLog,
   getStaffFromRequest,
   readAdminStore,
   writeAdminStore,
   type CouponCode,
   type PaymentConfig,
 } from "@/lib/orders-server";
+import { getClientIp, verifySameOrigin } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +40,9 @@ export async function GET(req: Request) {
 }
 
 export async function PUT(req: Request) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 });
+  }
   const staff = getStaffFromRequest(req);
   if (!staff || staff.role !== "owner") {
     return NextResponse.json(
@@ -64,6 +69,14 @@ export async function PUT(req: Request) {
         active: Boolean(c.active),
       }));
     }
+    appendAuditLog(store, {
+      actorEmail: staff.email,
+      actorRole: staff.role,
+      action: "PAYMENT_CONFIG_UPDATED",
+      ip: getClientIp(req),
+      status: "success",
+      detail: `UPI: ${store.paymentConfig.upiId}`,
+    });
     writeAdminStore(store);
     return NextResponse.json({
       config: store.paymentConfig,

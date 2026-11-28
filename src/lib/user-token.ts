@@ -1,13 +1,12 @@
 import crypto from "crypto";
-
-const USER_SECRET =
-  process.env.USER_AUTH_SECRET || "cga_user_auth_secret_2026_v1";
+import { getUserSecret } from "@/lib/security";
 
 export function signUserToken(userId: string): string {
+  const secret = getUserSecret();
   const exp = Date.now() + 30 * 24 * 60 * 60 * 1000;
   const payload = `${userId}.${exp}`;
   const sig = crypto
-    .createHmac("sha256", USER_SECRET)
+    .createHmac("sha256", secret)
     .update(payload)
     .digest("hex");
   return `${payload}.${sig}`;
@@ -25,7 +24,7 @@ export function verifyUserToken(
   if (!Number.isFinite(exp) || Date.now() > exp) return null;
 
   const expectedSig = crypto
-    .createHmac("sha256", USER_SECRET)
+    .createHmac("sha256", getUserSecret())
     .update(`${userId}.${expStr}`)
     .digest("hex");
   const sigBuf = Buffer.from(sig, "utf8");
@@ -41,7 +40,7 @@ export function signEmailVerifyToken(userId: string, email: string): string {
     JSON.stringify({ userId, email, exp })
   ).toString("base64url");
   const sig = crypto
-    .createHmac("sha256", USER_SECRET)
+    .createHmac("sha256", getUserSecret())
     .update(`verify.${payload}`)
     .digest("hex");
   return `${payload}.${sig}`;
@@ -54,7 +53,7 @@ export function verifyEmailVerifyToken(
   const [payload, sig] = token.split(".");
   if (!payload || !sig) return null;
   const expectedSig = crypto
-    .createHmac("sha256", USER_SECRET)
+    .createHmac("sha256", getUserSecret())
     .update(`verify.${payload}`)
     .digest("hex");
   const sigBuf = Buffer.from(sig, "utf8");

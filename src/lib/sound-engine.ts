@@ -47,21 +47,4 @@ export function playChessSound(
   }
 }
 
-export function speakCoachLine(
-  text: string,
-  language: "en" | "bn",
-  enabled = false
-) {
-  if (!enabled || typeof window === "undefined" || !("speechSynthesis" in window)) {
-    return;
-  }
-  try {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = language === "bn" ? "bn-IN" : "en-US";
-    utterance.rate = 1.02;
-    window.speechSynthesis.speak(utterance);
-  } catch {
-    // Ignore TTS errors
-  }
-}
+export { speakCoachLine, stopCoachSpeech } from "@/lib/voice-coach";

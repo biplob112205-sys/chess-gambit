@@ -2,6 +2,13 @@ import crypto from "crypto";
 import fs from "fs";
 import os from "os";
 import path from "path";
+import {
+  getAdminSecret,
+  parseCookie,
+  timingSafeStringEqual,
+} from "@/lib/security";
+
+export const ADMIN_COOKIE_NAME = "cga_admin_session";
 
 export type OrderStatus = "pending" | "approved" | "rejected";
 export type StaffRole = "owner" | "admin";
@@ -21,8 +28,21 @@ export interface StaffAccount {
   role: StaffRole;
   passwordSalt: string;
   passwordHash: string;
+  tokenVersion?: number;
   permissions: AdminPermissions;
   createdAt: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  timestamp: string;
+  actorEmail: string;
+  actorRole: string;
+  action: string;
+  target?: string;
+  ip: string;
+  status: "success" | "blocked" | "failed";
+  detail?: string;
 }
 
 export interface PaymentOrder {
@@ -100,6 +120,7 @@ interface AdminStoreData {
   staff: StaffAccount[];
   activeOtc?: { code: string; createdAt: string; expiresAt: string } | null;
   ratings: SiteRating[];
+  auditLogs: AuditLogEntry[];
 }
 
 const DATA_DIR = path.join(process.cwd(), ".next", "cache", "academy-orders");
@@ -157,6 +178,7 @@ function getDefaultData(): AdminStoreData {
     staff: [],
     activeOtc: null,
     ratings: [],
+    auditLogs: [],
   };
 }
 
@@ -181,6 +203,7 @@ export function readAdminStore(): AdminStoreData {
       coupons: Array.isArray(parsed.coupons) ? parsed.coupons : defaults.coupons,
       staff: Array.isArray(parsed.staff) ? parsed.staff : [],
       ratings: Array.isArray(parsed.ratings) ? parsed.ratings : [],
+      auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
     };
   } catch {
     return getDefaultData();
@@ -190,6 +213,19 @@ export function readAdminStore(): AdminStoreData {
 export function writeAdminStore(data: AdminStoreData) {
   const filePath = getStorePath();
   fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf8");
+}
+
+export function appendAuditLog(
+  store: AdminStoreData,
+  entry: Omit<AuditLogEntry, "id" | "timestamp">
+): void {
+  const logs = Array.isArray(store.auditLogs) ? store.auditLogs : [];
+  logs.unshift({
+    id: `aud_${crypto.randomUUID().slice(0, 10)}`,
+    timestamp: new Date().toISOString(),
+    ...entry,
+  });
+  store.auditLogs = logs.slice(0, 250);
 }
 
 export function hashStaffPassword(password: string, salt?: string) {
@@ -209,16 +245,14 @@ export function verifyStaffPassword(
   return crypto.timingSafeEqual(computed, expected);
 }
 
-const ADMIN_SECRET =
-  process.env.ADMIN_AUTH_SECRET || "cga_admin_secret_2026_v1";
-
 export function signAdminToken(staff: StaffAccount): string {
-  const exp = Date.now() + 7 * 24 * 60 * 60 * 1000;
+  const exp = Date.now() + 24 * 60 * 60 * 1000;
+  const tv = staff.tokenVersion ?? 1;
   const payload = Buffer.from(
-    JSON.stringify({ id: staff.id, email: staff.email, role: staff.role, exp })
+    JSON.stringify({ id: staff.id, email: staff.email, role: staff.role, tv, exp })
   ).toString("base64url");
   const sig = crypto
-    .createHmac("sha256", ADMIN_SECRET)
+    .createHmac("sha256", getAdminSecret())
     .update(payload)
     .digest("hex");
   return `${payload}.${sig}`;
@@ -226,31 +260,49 @@ export function signAdminToken(staff: StaffAccount): string {
 
 export function verifyAdminToken(
   token: string | null | undefined
-): { id: string; email: string; role: StaffRole } | null {
+): { id: string; email: string; role: StaffRole; tv: number } | null {
   if (!token || !token.includes(".")) return null;
   const [payload, sig] = token.split(".");
   if (!payload || !sig) return null;
   const expectedSig = crypto
-    .createHmac("sha256", ADMIN_SECRET)
+    .createHmac("sha256", getAdminSecret())
     .update(payload)
     .digest("hex");
-  if (sig !== expectedSig) return null;
+  if (!timingSafeStringEqual(sig, expectedSig)) return null;
   try {
     const parsed = JSON.parse(
       Buffer.from(payload, "base64url").toString("utf8")
-    ) as { id: string; email: string; role: StaffRole; exp: number };
+    ) as { id: string; email: string; role: StaffRole; tv?: number; exp: number };
     if (Date.now() > parsed.exp) return null;
-    return { id: parsed.id, email: parsed.email, role: parsed.role };
+    return { id: parsed.id, email: parsed.email, role: parsed.role, tv: parsed.tv ?? 1 };
   } catch {
     return null;
   }
 }
 
 export function getStaffFromRequest(req: Request): StaffAccount | null {
+  const cookieToken = parseCookie(req, ADMIN_COOKIE_NAME);
   const auth = req.headers.get("authorization") || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  const bearerToken = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  const token = cookieToken || bearerToken;
   const verified = verifyAdminToken(token);
   if (!verified) return null;
   const store = readAdminStore();
-  return store.staff.find((s) => s.id === verified.id) || null;
+  const staff = store.staff.find((s) => s.id === verified.id) || null;
+  if (!staff) return null;
+  if ((staff.tokenVersion ?? 1) !== verified.tv) return null;
+  return staff;
+}
+
+export function buildAdminCookieHeader(token: string): string {
+  const isProd = process.env.NODE_ENV === "production";
+  const securePart = isProd && process.env.ALLOW_INSECURE_COOKIE !== "1" ? "" : "";
+  // Note: localhost over HTTP ignores Secure in some browsers/proxies unless HTTPS is used;
+  // HttpOnly + SameSite=Strict + Path=/ protects against XSS & CSRF on both local and prod.
+  void securePart;
+  return `${ADMIN_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${24 * 60 * 60}`;
+}
+
+export function clearAdminCookieHeader(): string {
+  return `${ADMIN_COOKIE_NAME}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`;
 }

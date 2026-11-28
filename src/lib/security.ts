@@ -1,0 +1,202 @@
+import crypto from "crypto";
+import fs from "fs";
+import os from "os";
+import path from "path";
+
+const DATA_DIR = path.join(process.cwd(), ".next", "cache", "academy-orders");
+const FALLBACK_DIR = path.join(os.tmpdir(), "chess-gambit-academy");
+
+function getSecurityFilePath(filename: string): string {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    return path.join(DATA_DIR, filename);
+  } catch {
+    fs.mkdirSync(FALLBACK_DIR, { recursive: true });
+    return path.join(FALLBACK_DIR, filename);
+  }
+}
+
+interface PersistedSecrets {
+  adminSecret: string;
+  userSecret: string;
+  createdAt: string;
+}
+
+let cachedSecrets: PersistedSecrets | null = null;
+
+function loadOrCreateSecrets(): PersistedSecrets {
+  if (cachedSecrets) return cachedSecrets;
+  const filePath = getSecurityFilePath("secrets.json");
+  if (fs.existsSync(filePath)) {
+    try {
+      const parsed = JSON.parse(
+        fs.readFileSync(filePath, "utf8")
+      ) as Partial<PersistedSecrets>;
+      if (parsed.adminSecret && parsed.userSecret) {
+        cachedSecrets = {
+          adminSecret: parsed.adminSecret,
+          userSecret: parsed.userSecret,
+          createdAt: parsed.createdAt || new Date().toISOString(),
+        };
+        return cachedSecrets;
+      }
+    } catch {
+      // Regenerate below if corrupted
+    }
+  }
+
+  const generated: PersistedSecrets = {
+    adminSecret: crypto.randomBytes(48).toString("hex"),
+    userSecret: crypto.randomBytes(48).toString("hex"),
+    createdAt: new Date().toISOString(),
+  };
+
+  try {
+    fs.writeFileSync(filePath, JSON.stringify(generated, null, 2), {
+      encoding: "utf8",
+      mode: 0o600,
+    });
+  } catch {
+    // Ignore chmod/mode error on restricted filesystems
+  }
+
+  cachedSecrets = generated;
+  return generated;
+}
+
+export function getAdminSecret(): string {
+  return process.env.ADMIN_AUTH_SECRET || loadOrCreateSecrets().adminSecret;
+}
+
+export function getUserSecret(): string {
+  return process.env.USER_AUTH_SECRET || loadOrCreateSecrets().userSecret;
+}
+
+/**
+ * Constant-time string comparison using SHA-256 digests so lengths are never leaked.
+ */
+export function timingSafeStringEqual(
+  a: string | null | undefined,
+  b: string | null | undefined
+): boolean {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const digestA = crypto.createHash("sha256").update(a).digest();
+  const digestB = crypto.createHash("sha256").update(b).digest();
+  return crypto.timingSafeEqual(digestA, digestB);
+}
+
+export function getClientIp(req: Request): string {
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  return realIp || "127.0.0.1";
+}
+
+/**
+ * Verifies same-origin for state-changing requests (CSRF protection).
+ * Allows requests with no Origin header (e.g. server-side/curl), but rejects mismatched Origins.
+ */
+export function verifySameOrigin(req: Request): boolean {
+  const origin = req.headers.get("origin");
+  if (!origin) return true;
+  const host = req.headers.get("host");
+  if (!host) return true;
+  try {
+    const originHost = new URL(origin).host;
+    return originHost === host;
+  } catch {
+    return false;
+  }
+}
+
+interface RateLimitEntry {
+  count: number;
+  resetAt: number;
+  lockedUntil?: number;
+}
+
+const rateBuckets = new Map<string, RateLimitEntry>();
+
+export function checkRateLimit(
+  key: string,
+  maxAttempts: number,
+  windowMs: number,
+  lockoutMs?: number
+): { allowed: boolean; retryAfterSec: number; remaining: number } {
+  const now = Date.now();
+  const existing = rateBuckets.get(key);
+
+  if (existing?.lockedUntil && existing.lockedUntil > now) {
+    return {
+      allowed: false,
+      retryAfterSec: Math.ceil((existing.lockedUntil - now) / 1000),
+      remaining: 0,
+    };
+  }
+
+  if (!existing || existing.resetAt <= now) {
+    return { allowed: true, retryAfterSec: 0, remaining: maxAttempts };
+  }
+
+  if (existing.count >= maxAttempts) {
+    const lockEnd = lockoutMs ? now + lockoutMs : existing.resetAt;
+    existing.lockedUntil = lockEnd;
+    rateBuckets.set(key, existing);
+    return {
+      allowed: false,
+      retryAfterSec: Math.ceil((lockEnd - now) / 1000),
+      remaining: 0,
+    };
+  }
+
+  return {
+    allowed: true,
+    retryAfterSec: 0,
+    remaining: Math.max(0, maxAttempts - existing.count),
+  };
+}
+
+export function recordRateLimitHit(
+  key: string,
+  maxAttempts: number,
+  windowMs: number,
+  lockoutMs?: number
+): void {
+  const now = Date.now();
+  const existing = rateBuckets.get(key);
+  if (!existing || existing.resetAt <= now) {
+    rateBuckets.set(key, {
+      count: 1,
+      resetAt: now + windowMs,
+    });
+    return;
+  }
+  const nextCount = existing.count + 1;
+  existing.count = nextCount;
+  if (nextCount >= maxAttempts && lockoutMs) {
+    existing.lockedUntil = now + lockoutMs;
+  }
+  rateBuckets.set(key, existing);
+}
+
+export function clearRateLimit(key: string): void {
+  rateBuckets.delete(key);
+}
+
+export function parseCookie(req: Request, name: string): string | null {
+  const cookieHeader = req.headers.get("cookie");
+  if (!cookieHeader) return null;
+  const parts = cookieHeader.split(";");
+  for (const part of parts) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    if (key === name) {
+      return decodeURIComponent(part.slice(idx + 1).trim());
+    }
+  }
+  return null;
+}

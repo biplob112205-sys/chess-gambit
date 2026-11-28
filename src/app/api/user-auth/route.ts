@@ -2,6 +2,7 @@ import crypto from "crypto";
 import fs from "fs";
 import os from "os";
 import path from "path";
+import nodemailer from "nodemailer";
 import { NextResponse } from "next/server";
 import {
   signEmailVerifyToken,
@@ -103,8 +104,39 @@ async function dispatchVerificationEmail(
 ): Promise<{ verificationUrl: string; emailSent: boolean }> {
   const origin = new URL(req.url).origin;
   const verificationUrl = `${origin}/verify-email?token=${encodeURIComponent(verifyToken)}`;
-  const resendKey = process.env.RESEND_API_KEY;
 
+  const gmailUser = process.env.GMAIL_USER;
+  const gmailPass = process.env.GMAIL_APP_PASSWORD;
+
+  if (gmailUser && gmailPass) {
+    try {
+      const transporter = nodemailer.createTransport({
+        service: "gmail",
+        auth: { user: gmailUser, pass: gmailPass },
+      });
+      await transporter.sendMail({
+        from: `Chess Gambit Academy <${gmailUser}>`,
+        to: email,
+        subject: "Verify your Chess Gambit Academy account",
+        html: `
+          <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
+            <h2 style="color:#15803D;margin:0 0 12px;">Welcome to Chess Gambit Academy</h2>
+            <p style="color:#334155;font-size:14px;line-height:1.6;">Hi ${name},</p>
+            <p style="color:#334155;font-size:14px;line-height:1.6;">Click the button below to verify your Gmail and finish creating your account:</p>
+            <p style="margin:24px 0;">
+              <a href="${verificationUrl}" style="background:#15803D;color:#ffffff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block;">Verify My Gmail</a>
+            </p>
+            <p style="color:#64748B;font-size:12px;">If the button doesn't work, copy this link: ${verificationUrl}</p>
+          </div>
+        `,
+      });
+      return { verificationUrl, emailSent: true };
+    } catch {
+      // Fall through to Resend / fallback
+    }
+  }
+
+  const resendKey = process.env.RESEND_API_KEY;
   if (resendKey) {
     try {
       const res = await fetch("https://api.resend.com/emails", {
@@ -124,7 +156,7 @@ async function dispatchVerificationEmail(
         return { verificationUrl, emailSent: true };
       }
     } catch {
-      // Fallback to returning verificationUrl
+      // Fallback
     }
   }
   return { verificationUrl, emailSent: false };

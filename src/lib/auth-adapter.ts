@@ -3,6 +3,7 @@ import type { UserAccount } from "@/types/academy";
 export interface PendingVerificationError extends Error {
   pendingVerification?: boolean;
   email?: string;
+  emailSent?: boolean;
   verificationUrl?: string;
 }
 
@@ -82,6 +83,7 @@ async function postUserAuth(
     error?: string;
     pendingVerification?: boolean;
     email?: string;
+    emailSent?: boolean;
     verificationUrl?: string;
   };
 
@@ -91,6 +93,7 @@ async function postUserAuth(
     );
     err.pendingVerification = true;
     err.email = data.email;
+    err.emailSent = Boolean(data.emailSent);
     err.verificationUrl = data.verificationUrl;
     throw err;
   }

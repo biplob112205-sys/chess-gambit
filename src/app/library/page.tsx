@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, CheckCircle2, Download, Eye, Lock, X } from "lucide-react";
+import { ArrowRight, BookOpen, CheckCircle2, Download, Eye, Lock, Swords, X } from "lucide-react";
 import { FREE_MINI_PDF, PDF_PLAYBOOKS } from "@/data/catalog";
 import { useAcademyStore } from "@/lib/store";
 import type { PdfPlaybook } from "@/types/academy";
@@ -89,11 +89,11 @@ export default function LibraryVaultPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <button
                   type="button"
                   onClick={() => setReaderPdf(pdf)}
-                  className="flex h-12 items-center justify-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white text-xs font-bold text-[#111827] hover:border-[#0F0F0F]"
+                  className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-bold text-[#0F172A] hover:border-[#15803D]"
                 >
                   <Eye className="h-4 w-4" />
                   <span>Read Online</span>
@@ -101,11 +101,20 @@ export default function LibraryVaultPage() {
                 <a
                   href={pdf.pdfDownloadUrl}
                   download
-                  className="btn-chess-primary flex h-12 items-center justify-center gap-1.5 rounded-xl text-xs font-bold"
+                  className="btn-chess-primary flex h-11 items-center justify-center gap-1.5 rounded-xl text-xs font-bold"
                 >
                   <Download className="h-4 w-4" />
                   <span>Download PDF</span>
                 </a>
+                {pdf.linkedDrillSlug && (
+                  <Link
+                    href={`/practice/${pdf.linkedDrillSlug}`}
+                    className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#15803D] bg-[#F0FDF4] text-xs font-bold text-[#15803D] hover:bg-[#DCFCE7]"
+                  >
+                    <Swords className="h-4 w-4" />
+                    <span>Practice Moves</span>
+                  </Link>
+                )}
               </div>
             </div>
           ))

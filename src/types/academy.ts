@@ -76,6 +76,10 @@ export interface PdfPlaybook {
   pdfDownloadUrl: string;
   pgnDownloadUrl: string;
   isFreeDemo?: boolean;
+  linkedDrillSlug?: string;
+  keyLineMoves?: string[];
+  keyLineStartFen?: string;
+  keyLineNotes?: Record<number, BilingualText>;
   samplePages?: Array<{
     title: BilingualText;
     fen: string;

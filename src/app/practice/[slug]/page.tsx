@@ -34,7 +34,8 @@ export default function DrillPlayerPage({
     if (solved || !currentStep) return false;
     if (from === currentStep.playerFrom && to === currentStep.playerTo) {
       const chess = new Chess(fen);
-      const m = chess.move({ from, to, promotion: "q" });
+      const promo = from === "f2" && to === "g1" ? "n" : "q";
+      const m = chess.move({ from, to, promotion: promo });
       if (!m) return false;
       setLastMove({ from, to });
       playChessSound(

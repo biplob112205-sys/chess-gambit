@@ -258,8 +258,8 @@ export function EditorialBoard({
                       style={glideStyle}
                       className={`relative z-10 h-[86%] w-[86%] object-contain select-none transition-transform duration-150 ease-out ${
                         piece.startsWith("b")
-                          ? "drop-shadow-[0_0_1.5px_rgba(255,255,255,0.7)] drop-shadow-[0_2px_3px_rgba(0,0,0,0.65)]"
-                          : "drop-shadow-[0_2px_3px_rgba(0,0,0,0.55)]"
+                          ? "brightness-110 drop-shadow-[0_0_2px_rgba(255,245,225,0.65)]"
+                          : "drop-shadow-[0_2px_3px_rgba(0,0,0,0.45)]"
                       } ${
                         isGliding ? "chess-piece-glide" : ""
                       } ${

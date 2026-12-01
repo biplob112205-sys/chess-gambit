@@ -64,9 +64,9 @@
 }
 
 .chess-panel {
-  background-color: #25282E;
-  border: 1px solid #32363F;
-  color: #F8FAFC;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  color: var(--ink-primary);
 }
 
 .btn-chess-primary {

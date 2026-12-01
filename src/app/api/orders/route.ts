@@ -237,3 +237,42 @@ export async function PATCH(req: Request) {
     );
   }
 }
+
+export async function DELETE(req: Request) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 });
+  }
+  const staff = getStaffFromRequest(req);
+  if (!staff || staff.role !== "owner") {
+    return NextResponse.json(
+      { error: "Only the Owner can delete orders." },
+      { status: 403 }
+    );
+  }
+
+  try {
+    const url = new URL(req.url);
+    const orderId = url.searchParams.get("orderId") || "";
+    const store = readAdminStore();
+    const target = store.orders.find((o) => o.id === orderId);
+    if (!target) {
+      return NextResponse.json({ error: "Order not found." }, { status: 404 });
+    }
+    store.orders = store.orders.filter((o) => o.id !== orderId);
+    appendAuditLog(store, {
+      actorEmail: staff.email,
+      actorRole: staff.role,
+      action: "ORDER_DELETED",
+      target: `${target.id} (UTR ${target.utrNumber})`,
+      ip: getClientIp(req),
+      status: "success",
+    });
+    writeAdminStore(store);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Delete failed." },
+      { status: 500 }
+    );
+  }
+}

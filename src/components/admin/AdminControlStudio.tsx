@@ -31,6 +31,7 @@ import type {
   CouponCode,
   PaymentConfig,
   PaymentOrder,
+  PlaybookOverride,
   SiteConfig,
   SiteRating,
   StaffRole,
@@ -115,6 +116,9 @@ export function AdminControlStudio() {
   const [newCouponDiscount, setNewCouponDiscount] = useState("20");
 
   const [siteConfig, setSiteConfig] = useState<SiteConfig | null>(null);
+  const [playbookOverrides, setPlaybookOverrides] = useState<
+    Record<string, PlaybookOverride>
+  >({});
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
   const [activeOtc, setActiveOtc] = useState<{
     code: string;
@@ -163,7 +167,11 @@ export function AdminControlStudio() {
         setPaymentConfig(pJson.config || null);
         setCoupons(pJson.coupons || []);
       }
-      if (cmsRes.ok) setSiteConfig((await cmsRes.json()).site || null);
+      if (cmsRes.ok) {
+        const cmsJson = await cmsRes.json();
+        setSiteConfig(cmsJson.site || null);
+        setPlaybookOverrides(cmsJson.playbookOverrides || {});
+      }
       if (ratRes.ok) setRatings((await ratRes.json()).ratings || []);
       if (usrRes.ok) setUsers((await usrRes.json()).users || []);
     } finally {
@@ -776,6 +784,25 @@ export function AdminControlStudio() {
                       </button>
                     </>
                   )}
+                  {isOwner && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await fetch(
+                          `/api/orders?orderId=${encodeURIComponent(o.id)}`,
+                          { method: "DELETE", credentials: "same-origin" }
+                        );
+                        if (res.ok) {
+                          showToast({ type: "success", title: "Order deleted" });
+                          loadStudioData();
+                        }
+                      }}
+                      className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#E2E8F0] bg-white px-2.5 text-xs font-bold text-[#DC2626] hover:bg-[#FEF2F2]"
+                      title="Delete Order"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
             ))
@@ -830,13 +857,32 @@ export function AdminControlStudio() {
                   </div>
 
                   {isOwner && (
-                    <button
-                      type="button"
-                      onClick={() => toggleUserVerified(u.id, !u.emailVerified)}
-                      className="inline-flex h-8 items-center rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs font-bold text-[#0F172A]"
-                    >
-                      {u.emailVerified ? "Revoke Verify" : "Verify Email"}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleUserVerified(u.id, !u.emailVerified)}
+                        className="inline-flex h-8 items-center rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs font-bold text-[#0F172A]"
+                      >
+                        {u.emailVerified ? "Revoke Verify" : "Verify Email"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await fetch(
+                            `/api/admin-users?userId=${encodeURIComponent(u.id)}`,
+                            { method: "DELETE", credentials: "same-origin" }
+                          );
+                          if (res.ok) {
+                            showToast({ type: "success", title: "User deleted" });
+                            loadStudioData();
+                          }
+                        }}
+                        className="inline-flex h-8 items-center rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-2.5 text-xs font-bold text-[#DC2626]"
+                        title="Delete User"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   )}
                 </div>
               ))}
@@ -1236,23 +1282,97 @@ export function AdminControlStudio() {
         </div>
       )}
 
-      {/* 6. PLAYBOOKS */}
+      {/* 6. PLAYBOOKS (EDITABLE & HIDE/DELETE) */}
       {tab === "playbooks" && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[FREE_MINI_PDF, ...PDF_PLAYBOOKS].map((p) => (
-            <div key={p.id} className="chess-panel rounded-2xl p-4">
-              <div className="flex items-center justify-between">
-                <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#15803D]">
-                  {p.category}
-                </span>
-                <span className="font-bold text-[#0F172A]">
-                  {p.priceInr === 0 ? "FREE" : `₹${p.priceInr}`}
-                </span>
-              </div>
-              <h3 className="mt-2 font-bold text-[#0F172A]">{p.title.en}</h3>
-              <p className="mt-1 text-xs text-[#64748B]">{p.tagline.en}</p>
-            </div>
-          ))}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-[#64748B]">
+              Edit prices, titles, badges, or hide/delete any playbook from the storefront.
+            </p>
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await fetch("/api/cms", {
+                  method: "PUT",
+                  credentials: "same-origin",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ playbookOverrides }),
+                });
+                if (res.ok) {
+                  showToast({ type: "success", title: "Playbooks saved!" });
+                } else {
+                  showToast({ type: "error", title: "Permission denied" });
+                }
+              }}
+              className="btn-chess-primary h-9 rounded-xl px-4 text-xs font-bold"
+            >
+              Save All Playbooks
+            </button>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[FREE_MINI_PDF, ...PDF_PLAYBOOKS].map((p) => {
+              const ov = playbookOverrides[p.id] || {};
+              const isDeleted = Boolean(ov.deleted);
+              const updateOv = (patch: Partial<PlaybookOverride>) => {
+                setPlaybookOverrides((prev) => ({
+                  ...prev,
+                  [p.id]: { ...(prev[p.id] || {}), ...patch },
+                }));
+              };
+              return (
+                <div
+                  key={p.id}
+                  className={`rounded-2xl border bg-white p-4 space-y-2.5 ${
+                    isDeleted
+                      ? "border-[#FECACA] bg-[#FEF2F2]/40 opacity-70"
+                      : "border-[#E2E8F0]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#15803D]">
+                      {p.category}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => updateOv({ deleted: !isDeleted })}
+                      className={`rounded-lg px-2 py-0.5 text-[10px] font-bold ${
+                        isDeleted
+                          ? "bg-[#DCFCE7] text-[#15803D]"
+                          : "bg-[#FEE2E2] text-[#B91C1C]"
+                      }`}
+                    >
+                      {isDeleted ? "Restore" : "Hide / Delete"}
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={ov.titleEn ?? p.title.en}
+                    onChange={(e) => updateOv({ titleEn: e.target.value })}
+                    className="h-9 w-full rounded-lg border border-[#E2E8F0] px-2.5 text-xs font-bold text-[#0F172A]"
+                    placeholder="Title (EN)"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="number"
+                      value={ov.priceInr ?? p.priceInr}
+                      onChange={(e) =>
+                        updateOv({ priceInr: Math.max(0, Number(e.target.value)) })
+                      }
+                      className="h-9 rounded-lg border border-[#E2E8F0] px-2.5 text-xs font-bold text-[#0F172A]"
+                      placeholder="Price ₹"
+                    />
+                    <input
+                      type="text"
+                      value={ov.badge ?? p.badge}
+                      onChange={(e) => updateOv({ badge: e.target.value })}
+                      className="h-9 rounded-lg border border-[#E2E8F0] px-2.5 text-xs font-bold text-[#0F172A]"
+                      placeholder="Badge"
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -1309,28 +1429,75 @@ export function AdminControlStudio() {
               {staffList.map((s) => (
                 <div
                   key={s.id}
-                  className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs"
+                  className="space-y-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-xs"
                 >
-                  <div>
-                    <strong className="text-[#0F172A]">{s.name}</strong> ({s.role})
-                    <p className="text-[11px] text-[#64748B]">{s.email}</p>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <strong className="text-[#0F172A]">{s.name}</strong> ({s.role})
+                      <p className="text-[11px] text-[#64748B]">{s.email}</p>
+                    </div>
+                    {s.role !== "owner" && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await fetch("/api/admin-auth", {
+                            method: "POST",
+                            credentials: "same-origin",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ action: "remove_admin", id: s.id }),
+                          });
+                          loadStudioData();
+                        }}
+                        className="text-xs font-bold text-[#DC2626]"
+                      >
+                        Remove
+                      </button>
+                    )}
                   </div>
                   {s.role !== "owner" && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await fetch("/api/admin-auth", {
-                          method: "POST",
-                          credentials: "same-origin",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ action: "remove_admin", id: s.id }),
-                        });
-                        loadStudioData();
-                      }}
-                      className="text-xs font-bold text-[#DC2626]"
-                    >
-                      Remove
-                    </button>
+                    <div className="flex flex-wrap gap-2 border-t border-[#E2E8F0] pt-2 text-[11px]">
+                      {(
+                        [
+                          ["canApprovePayments", "Orders/Users"],
+                          ["canManagePdfs", "Playbooks"],
+                          ["canManageBranding", "Branding"],
+                          ["canManageAssets", "Assets"],
+                          ["canManageLessons", "Lessons"],
+                        ] as const
+                      ).map(([permKey, permLabel]) => (
+                        <label
+                          key={permKey}
+                          className="inline-flex items-center gap-1 rounded bg-white px-2 py-0.5 border border-[#E2E8F0]"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={Boolean(s.permissions[permKey])}
+                            onChange={async (e) => {
+                              const nextPermsObj = {
+                                ...s.permissions,
+                                [permKey]: e.target.checked,
+                              };
+                              await fetch("/api/admin-auth", {
+                                method: "POST",
+                                credentials: "same-origin",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                  action: "update_admin_permissions",
+                                  id: s.id,
+                                  permissions: nextPermsObj,
+                                }),
+                              });
+                              showToast({
+                                type: "success",
+                                title: "Role permissions updated",
+                              });
+                              loadStudioData();
+                            }}
+                          />
+                          {permLabel}
+                        </label>
+                      ))}
+                    </div>
                   )}
                 </div>
               ))}
@@ -1485,19 +1652,41 @@ export function AdminControlStudio() {
       {tab === "ratings" && (
         <div className="space-y-3">
           {ratings.length === 0 ? (
-            <p className="chess-panel rounded-xl p-6 text-sm text-[#64748B]">
+            <p className="rounded-xl border border-[#E2E8F0] bg-white p-6 text-sm text-[#64748B]">
               No user ratings yet.
             </p>
           ) : (
             ratings.map((r) => (
-              <div key={r.id} className="chess-panel rounded-xl p-4 text-xs">
-                <div className="flex items-center justify-between">
+              <div
+                key={r.id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white p-4 text-xs"
+              >
+                <div>
                   <strong className="text-[#F59E0B]">{"★".repeat(r.rating)}</strong>
-                  <span className="text-[#64748B]">
+                  <span className="ml-2 text-[#64748B]">
                     {r.page} · {new Date(r.createdAt).toLocaleDateString()}
                   </span>
+                  {r.comment && <p className="mt-1 text-[#0F172A]">{r.comment}</p>}
                 </div>
-                {r.comment && <p className="mt-1 text-[#0F172A]">{r.comment}</p>}
+                {isOwner && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await fetch(
+                        `/api/ratings?id=${encodeURIComponent(r.id)}`,
+                        { method: "DELETE", credentials: "same-origin" }
+                      );
+                      if (res.ok) {
+                        showToast({ type: "success", title: "Rating deleted" });
+                        loadStudioData();
+                      }
+                    }}
+                    className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] p-2 text-[#DC2626]"
+                    title="Delete Rating"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
             ))
           )}

@@ -402,6 +402,35 @@ export async function POST(req: Request) {
       return NextResponse.json({ created: admin.id });
     }
 
+    if (action === "update_admin_permissions") {
+      const id = String(body.id || "");
+      const permissions = (body.permissions || {}) as Partial<AdminPermissions>;
+      const target = store.staff.find((s) => s.id === id);
+      if (!target || target.role === "owner") {
+        return NextResponse.json(
+          { error: "Cannot edit Owner permissions." },
+          { status: 400 }
+        );
+      }
+      target.permissions = {
+        canApprovePayments: Boolean(permissions.canApprovePayments),
+        canManagePdfs: Boolean(permissions.canManagePdfs),
+        canManageLessons: Boolean(permissions.canManageLessons),
+        canManageBranding: Boolean(permissions.canManageBranding),
+        canManageAssets: Boolean(permissions.canManageAssets),
+      };
+      appendAuditLog(store, {
+        actorEmail: requester.email,
+        actorRole: requester.role,
+        action: "STAFF_PERMISSIONS_UPDATED",
+        target: target.email,
+        ip,
+        status: "success",
+      });
+      writeAdminStore(store);
+      return NextResponse.json({ ok: true });
+    }
+
     if (action === "remove_admin") {
       const id = String(body.id || "");
       const target = store.staff.find((s) => s.id === id);

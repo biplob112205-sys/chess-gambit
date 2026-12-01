@@ -1,10 +1,12 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import {
+  appendAuditLog,
   getStaffFromRequest,
   readAdminStore,
   writeAdminStore,
 } from "@/lib/orders-server";
+import { getClientIp, verifySameOrigin } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -41,4 +43,36 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: "Failed to save rating." }, { status: 500 });
   }
+}
+
+export async function DELETE(req: Request) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 });
+  }
+  const staff = getStaffFromRequest(req);
+  if (!staff || staff.role !== "owner") {
+    return NextResponse.json(
+      { error: "Only the Owner can delete ratings." },
+      { status: 403 }
+    );
+  }
+
+  const url = new URL(req.url);
+  const id = url.searchParams.get("id") || "";
+  const store = readAdminStore();
+  const exists = store.ratings.some((r) => r.id === id);
+  if (!exists) {
+    return NextResponse.json({ error: "Rating not found." }, { status: 404 });
+  }
+  store.ratings = store.ratings.filter((r) => r.id !== id);
+  appendAuditLog(store, {
+    actorEmail: staff.email,
+    actorRole: staff.role,
+    action: "RATING_DELETED",
+    target: id,
+    ip: getClientIp(req),
+    status: "success",
+  });
+  writeAdminStore(store);
+  return NextResponse.json({ ok: true });
 }

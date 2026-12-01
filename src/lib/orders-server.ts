@@ -112,11 +112,23 @@ export interface SiteRating {
   createdAt: string;
 }
 
+export interface PlaybookOverride {
+  titleEn?: string;
+  titleBn?: string;
+  taglineEn?: string;
+  taglineBn?: string;
+  priceInr?: number;
+  originalPriceInr?: number;
+  badge?: string;
+  deleted?: boolean;
+}
+
 interface AdminStoreData {
   orders: PaymentOrder[];
   paymentConfig: PaymentConfig;
   coupons: CouponCode[];
   siteConfig: SiteConfig;
+  playbookOverrides: Record<string, PlaybookOverride>;
   staff: StaffAccount[];
   activeOtc?: { code: string; createdAt: string; expiresAt: string } | null;
   ratings: SiteRating[];
@@ -175,6 +187,7 @@ function getDefaultData(): AdminStoreData {
       defaultSoundTheme: "beat",
       updatedAt: now,
     },
+    playbookOverrides: {},
     staff: [],
     activeOtc: null,
     ratings: [],
@@ -199,6 +212,10 @@ export function readAdminStore(): AdminStoreData {
       ...parsed,
       paymentConfig: { ...defaults.paymentConfig, ...(parsed.paymentConfig || {}) },
       siteConfig: { ...defaults.siteConfig, ...(parsed.siteConfig || {}) },
+      playbookOverrides:
+        parsed.playbookOverrides && typeof parsed.playbookOverrides === "object"
+          ? parsed.playbookOverrides
+          : {},
       orders: Array.isArray(parsed.orders) ? parsed.orders : [],
       coupons: Array.isArray(parsed.coupons) ? parsed.coupons : defaults.coupons,
       staff: Array.isArray(parsed.staff) ? parsed.staff : [],

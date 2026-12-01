@@ -124,3 +124,37 @@ export async function PATCH(req: Request) {
     );
   }
 }
+
+export async function DELETE(req: Request) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 });
+  }
+  const staff = getStaffFromRequest(req);
+  if (!staff || staff.role !== "owner") {
+    return NextResponse.json(
+      { error: "Only the Owner can delete users." },
+      { status: 403 }
+    );
+  }
+
+  const url = new URL(req.url);
+  const userId = url.searchParams.get("userId") || "";
+  const users = readUsers();
+  const target = users.find((u) => u.id === userId);
+  if (!target) {
+    return NextResponse.json({ error: "User not found." }, { status: 404 });
+  }
+  writeUsers(users.filter((u) => u.id !== userId));
+
+  const store = readAdminStore();
+  appendAuditLog(store, {
+    actorEmail: staff.email,
+    actorRole: staff.role,
+    action: "USER_DELETED",
+    target: target.email,
+    ip: getClientIp(req),
+    status: "success",
+  });
+  writeAdminStore(store);
+  return NextResponse.json({ ok: true });
+}

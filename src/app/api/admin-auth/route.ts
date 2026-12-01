@@ -19,6 +19,7 @@ import {
   getClientIp,
   recordRateLimitHit,
   timingSafeStringEqual,
+  verifyOwnerSecretCode,
   verifySameOrigin,
 } from "@/lib/security";
 
@@ -105,6 +106,60 @@ export async function POST(req: Request) {
     }
 
     const store = readAdminStore();
+
+    if (action === "owner_secret_login") {
+      const rlKey = `owner_secret:${ip}`;
+      const rl = checkRateLimit(rlKey, AUTH_MAX_ATTEMPTS, AUTH_WINDOW_MS, AUTH_LOCKOUT_MS);
+      if (!rl.allowed) {
+        return NextResponse.json(
+          { error: `Too many failed attempts. Locked for ${Math.ceil(rl.retryAfterSec / 60)} min.` },
+          { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+        );
+      }
+
+      const secretCode = String(body.code || "");
+      const owner = store.staff.find((s) => s.role === "owner");
+      if (!owner || !verifyOwnerSecretCode(secretCode)) {
+        recordRateLimitHit(rlKey, AUTH_MAX_ATTEMPTS, AUTH_WINDOW_MS, AUTH_LOCKOUT_MS);
+        appendAuditLog(store, {
+          actorEmail: owner?.email || "owner",
+          actorRole: "owner",
+          action: "OWNER_SECRET_LOGIN_FAILED",
+          ip,
+          status: "failed",
+          detail: "Invalid secret access code",
+        });
+        writeAdminStore(store);
+        return NextResponse.json(
+          { error: "Invalid access code." },
+          { status: 401 }
+        );
+      }
+
+      clearRateLimit(rlKey);
+      appendAuditLog(store, {
+        actorEmail: owner.email,
+        actorRole: owner.role,
+        action: "OWNER_SECRET_LOGIN_SUCCESS",
+        ip,
+        status: "success",
+      });
+      writeAdminStore(store);
+
+      const token = signAdminToken(owner);
+      const res = NextResponse.json({
+        authenticated: true,
+        me: {
+          id: owner.id,
+          email: owner.email,
+          name: owner.name,
+          role: owner.role,
+          permissions: owner.permissions,
+        },
+      });
+      res.headers.set("Set-Cookie", buildAdminCookieHeader(token));
+      return res;
+    }
 
     if (action === "first_time_setup") {
       const rlKey = `admin_setup:${ip}`;

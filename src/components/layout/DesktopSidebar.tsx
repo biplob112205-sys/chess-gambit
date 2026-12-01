@@ -34,7 +34,8 @@ export function DesktopSidebar() {
   if (
     pathname.startsWith("/admin") ||
     pathname.startsWith("/biplab") ||
-    pathname.startsWith("/login")
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/12345")
   ) {
     return null;
   }

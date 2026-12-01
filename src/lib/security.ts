@@ -19,6 +19,8 @@ function getSecurityFilePath(filename: string): string {
 interface PersistedSecrets {
   adminSecret: string;
   userSecret: string;
+  ownerAccessSalt?: string;
+  ownerAccessHash?: string;
   createdAt: string;
 }
 
@@ -36,6 +38,8 @@ function loadOrCreateSecrets(): PersistedSecrets {
         cachedSecrets = {
           adminSecret: parsed.adminSecret,
           userSecret: parsed.userSecret,
+          ownerAccessSalt: parsed.ownerAccessSalt,
+          ownerAccessHash: parsed.ownerAccessHash,
           createdAt: parsed.createdAt || new Date().toISOString(),
         };
         return cachedSecrets;
@@ -70,6 +74,27 @@ export function getAdminSecret(): string {
 
 export function getUserSecret(): string {
   return process.env.USER_AUTH_SECRET || loadOrCreateSecrets().userSecret;
+}
+
+export function verifyOwnerSecretCode(code: string): boolean {
+  const trimmed = code.trim();
+  if (!trimmed) return false;
+
+  const envCode = process.env.OWNER_SECRET_LOGIN_CODE;
+  if (envCode && timingSafeStringEqual(trimmed, envCode)) {
+    return true;
+  }
+
+  // Read fresh from disk in case the secret hash was updated without restart
+  cachedSecrets = null;
+  const secrets = loadOrCreateSecrets();
+  if (!secrets.ownerAccessSalt || !secrets.ownerAccessHash) {
+    return false;
+  }
+  const computed = crypto.scryptSync(trimmed, secrets.ownerAccessSalt, 64);
+  const expected = Buffer.from(secrets.ownerAccessHash, "hex");
+  if (computed.length !== expected.length) return false;
+  return crypto.timingSafeEqual(computed, expected);
 }
 
 /**

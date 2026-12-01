@@ -92,6 +92,7 @@ export function AdminControlStudio() {
   >("orders");
 
   // Auth form
+  const [useOtcMode, setUseOtcMode] = useState(false);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("Biplob");
   const [password, setPassword] = useState("");
@@ -463,40 +464,61 @@ export function AdminControlStudio() {
                 className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm"
               />
             )}
-            <input
-              type="email"
-              required={!setupComplete || !code.trim()}
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={setupComplete ? "Staff Gmail (or use OTC below)" : "Staff Gmail"}
-              className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm"
-            />
-            <input
-              type="password"
-              required={!setupComplete || !code.trim()}
-              minLength={setupComplete ? (code.trim() ? undefined : 6) : 8}
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={
-                setupComplete
-                  ? "Password (or use OTC below)"
-                  : "Strong Password (min 8 chars)"
-              }
-              className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm"
-            />
-            <input
-              type="text"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder={
-                setupComplete
-                  ? "One-Time Code (OTC)"
-                  : "Owner Setup Code"
-              }
-              className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 font-mono-code text-xs"
-            />
+            {(!setupComplete || !useOtcMode) && (
+              <>
+                <input
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Staff Gmail"
+                  className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm text-[#0F172A] placeholder:text-[#94A3B8]"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={setupComplete ? 6 : 8}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={
+                    setupComplete
+                      ? "Password"
+                      : "Strong Password (min 8 chars)"
+                  }
+                  className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm text-[#0F172A] placeholder:text-[#94A3B8]"
+                />
+              </>
+            )}
+            {(!setupComplete || useOtcMode) && (
+              <input
+                type="text"
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder={
+                  setupComplete
+                    ? "Enter One-Time Code (OTC)"
+                    : "Owner Setup Code"
+                }
+                className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 font-mono-code text-xs text-[#0F172A] placeholder:text-[#94A3B8]"
+              />
+            )}
+            {setupComplete && (
+              <button
+                type="button"
+                onClick={() => {
+                  setUseOtcMode((v) => !v);
+                  setAuthError(null);
+                }}
+                className="text-xs font-semibold text-[#15803D] hover:underline"
+              >
+                {useOtcMode
+                  ? "Sign in with Gmail & Password instead"
+                  : "Forgot password? Use One-Time Code (OTC)"}
+              </button>
+            )}
             {authError && (
               <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#DC2626]">
                 {authError}

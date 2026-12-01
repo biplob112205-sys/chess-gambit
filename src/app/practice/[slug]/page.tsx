@@ -1,6 +1,6 @@
 "use client";
 
-import React, { use, useCallback, useEffect, useState } from "react";
+import React, { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Chess } from "chess.js";
@@ -9,9 +9,11 @@ import {
   ArrowUpDown,
   CheckCircle2,
   Clock,
+  GitBranch,
   Lightbulb,
   LockOpen,
   RotateCcw,
+  Shuffle,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -20,6 +22,10 @@ import { CheckoutModal } from "@/components/checkout/CheckoutModal";
 import { EditorialBoard } from "@/components/chess/EditorialBoard";
 import { triggerPostMatchRatingPrompt } from "@/components/layout/SiteRatingWidget";
 import { getDrillBySlug, PDF_PLAYBOOKS } from "@/data/catalog";
+import {
+  getGambitTreeBySlug,
+  type GambitBranchOption,
+} from "@/data/gambit-trees";
 import { playChessSound } from "@/lib/sound-engine";
 import { useAcademyStore, useAuth } from "@/lib/store";
 import {
@@ -37,7 +43,8 @@ export default function DrillPlayerPage({
 }) {
   const { slug } = use(params);
   const drill = getDrillBySlug(slug);
-  if (!drill) notFound();
+  const tree = getGambitTreeBySlug(slug);
+  if (!drill || !tree) notFound();
 
   const { user } = useAuth();
   const { language, recordDrillAttempt, boardSettings, showToast, isUnlocked } =
@@ -51,11 +58,15 @@ export default function DrillPlayerPage({
   const [trialSecondsLeft, setTrialSecondsLeft] = useState(TRIAL_DURATION_SEC);
   const trialExpired = !hasFullAccess && trialSecondsLeft <= 0;
 
-  const [fen, setFen] = useState(drill.startFen);
+  const [fen, setFen] = useState(tree.startFen);
   const [boardOrientation, setBoardOrientation] = useState<"white" | "black">(
-    drill.orientation
+    tree.orientation
   );
-  const [stepIdx, setStepIdx] = useState(0);
+  const [nodeId, setNodeId] = useState(tree.initialNodeId);
+  const [moveCount, setMoveCount] = useState(1);
+  const [isBotThinking, setIsBotThinking] = useState(
+    Boolean(tree.openingOpponentSan)
+  );
   const [solved, setSolved] = useState(false);
   const [mistakeMade, setMistakeMade] = useState(false);
   const [wrongAttempts, setWrongAttempts] = useState(0);
@@ -63,37 +74,15 @@ export default function DrillPlayerPage({
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [selectedVoice, setSelectedVoice] = useState<string>("en-US-AvaNeural");
   const [lastMove, setLastMove] = useState<{ from: string; to: string }>();
+  const [lastOpponentBranch, setLastOpponentBranch] =
+    useState<GambitBranchOption | null>(null);
+  const [branchRunSeed, setBranchRunSeed] = useState(0);
   const [authOpen, setAuthOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
 
-  const playerSide = drill.orientation;
-  const currentStep = drill.moves[stepIdx];
-
-  // Compute exact SAN (e.g. "Nxe4") for the current expected move
-  const expectedMoveInfo = (() => {
-    if (!currentStep) return null;
-    try {
-      const c = new Chess(fen);
-      const promo =
-        currentStep.playerFrom === "f2" && currentStep.playerTo === "g1"
-          ? "n"
-          : "q";
-      const m = c.move({
-        from: currentStep.playerFrom,
-        to: currentStep.playerTo,
-        promotion: promo,
-      });
-      return m
-        ? {
-            san: m.san,
-            from: currentStep.playerFrom,
-            to: currentStep.playerTo,
-          }
-        : null;
-    } catch {
-      return null;
-    }
-  })();
+  const pendingTimerRef = useRef<number | null>(null);
+  const playerSide = tree.orientation;
+  const currentNode = tree.nodes[nodeId];
 
   const speakText = useCallback(
     (text: string) => {
@@ -102,13 +91,52 @@ export default function DrillPlayerPage({
     [voiceEnabled, language, selectedVoice]
   );
 
+  // Auto-play opening opponent move (e.g. 1. e4 / 1. d4) when player is Black
   useEffect(() => {
-    // Pre-warm speechSynthesis voices list so getVoices() is populated
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.getVoices();
+    if (pendingTimerRef.current !== null) {
+      window.clearTimeout(pendingTimerRef.current);
+      pendingTimerRef.current = null;
     }
+
+    if (!tree.openingOpponentSan) {
+      return;
+    }
+
+    pendingTimerRef.current = window.setTimeout(() => {
+      const c = new Chess(tree.startFen);
+      const reply = c.move(tree.openingOpponentSan!);
+      if (reply) {
+        setFen(c.fen());
+        setLastMove({ from: reply.from, to: reply.to });
+        playChessSound(
+          "opponent",
+          boardSettings.soundTheme,
+          boardSettings.soundEnabled
+        );
+      }
+      setIsBotThinking(false);
+    }, 650);
+
+    return () => {
+      if (pendingTimerRef.current !== null) {
+        window.clearTimeout(pendingTimerRef.current);
+        pendingTimerRef.current = null;
+      }
+    };
+  }, [
+    tree.startFen,
+    tree.openingOpponentSan,
+    branchRunSeed,
+    boardSettings.soundTheme,
+    boardSettings.soundEnabled,
+  ]);
+
+  useEffect(() => {
     return () => {
       stopCoachSpeech();
+      if (pendingTimerRef.current !== null) {
+        window.clearTimeout(pendingTimerRef.current);
+      }
     };
   }, []);
 
@@ -120,12 +148,72 @@ export default function DrillPlayerPage({
     return () => window.clearInterval(timer);
   }, [hasFullAccess, trialSecondsLeft]);
 
+  // Compute exact SAN for the current expected move
+  const expectedMoveInfo = (() => {
+    if (!currentNode || isBotThinking) return null;
+    try {
+      const c = new Chess(fen);
+      const m = c.move({
+        from: currentNode.playerFrom,
+        to: currentNode.playerTo,
+        promotion: currentNode.promotion || "q",
+      });
+      return m
+        ? {
+            san: m.san,
+            from: currentNode.playerFrom,
+            to: currentNode.playerTo,
+          }
+        : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const executeOpponentBranch = (
+    chessAfterPlayer: Chess,
+    branch: GambitBranchOption
+  ) => {
+    setIsBotThinking(true);
+    if (pendingTimerRef.current !== null) {
+      window.clearTimeout(pendingTimerRef.current);
+    }
+    pendingTimerRef.current = window.setTimeout(() => {
+      const reply = chessAfterPlayer.move(branch.opponentSan);
+      if (reply) {
+        setFen(chessAfterPlayer.fen());
+        setLastMove({ from: reply.from, to: reply.to });
+        setLastOpponentBranch(branch);
+        playChessSound(
+          reply.san.includes("+")
+            ? "check"
+            : reply.captured
+              ? "capture"
+              : "opponent",
+          boardSettings.soundTheme,
+          boardSettings.soundEnabled
+        );
+      }
+      const nextNode = tree.nodes[branch.nextNodeId];
+      setNodeId(branch.nextNodeId);
+      setMoveCount((c) => c + 1);
+      setIsBotThinking(false);
+      if (nextNode) {
+        speakText(nextNode.prompt[language]);
+      }
+    }, 950);
+  };
+
   const handleMove = (from: string, to: string) => {
-    if (solved || trialExpired || !currentStep) return false;
-    if (from === currentStep.playerFrom && to === currentStep.playerTo) {
+    if (solved || trialExpired || isBotThinking || !currentNode) return false;
+
+    if (from === currentNode.playerFrom && to === currentNode.playerTo) {
       const chess = new Chess(fen);
-      const promo = from === "f2" && to === "g1" ? "n" : "q";
-      const m = chess.move({ from, to, promotion: promo });
+      const m = chess.move({
+        from,
+        to,
+        promotion: currentNode.promotion || "q",
+      });
       if (!m) return false;
 
       setLastMove({ from, to });
@@ -142,33 +230,29 @@ export default function DrillPlayerPage({
         boardSettings.soundEnabled
       );
 
-      if (currentStep.opponentReplySan) {
+      const branches = currentNode.opponentBranches;
+      if (branches && branches.length > 0) {
         setFen(chess.fen());
-        setTimeout(() => {
-          const reply = chess.move(currentStep.opponentReplySan!);
-          if (reply) {
-            setFen(chess.fen());
-            setLastMove({ from: reply.from, to: reply.to });
-            playChessSound(
-              "opponent",
-              boardSettings.soundTheme,
-              boardSettings.soundEnabled
-            );
-          }
-          setStepIdx((i) => i + 1);
-        }, 950);
+        // Rotate opponent reply across valid gambit lines on each run so every variation is practiced
+        const chosen =
+          branches[(branchRunSeed + moveCount) % branches.length] || branches[0];
+        executeOpponentBranch(chess, chosen);
       } else {
         setFen(chess.fen());
         setSolved(true);
         recordDrillAttempt(drill.slug, !mistakeMade);
         triggerPostMatchRatingPrompt();
         setTimeout(() => {
-          playChessSound("end", boardSettings.soundTheme, boardSettings.soundEnabled);
+          playChessSound(
+            "end",
+            boardSettings.soundTheme,
+            boardSettings.soundEnabled
+          );
         }, 250);
         const doneMsg =
           language === "bn"
-            ? "অসাধারণ! ড্রিল সম্পন্ন হয়েছে।"
-            : "Excellent! Drill solved.";
+            ? "অসাধারণ! গ্যাম্বিট লাইন সম্পূর্ণ হয়েছে।"
+            : "Excellent! Gambit line completed.";
         speakText(doneMsg);
         showToast({
           type: "success",
@@ -186,16 +270,16 @@ export default function DrillPlayerPage({
     if (nextWrong >= 2) {
       setShowHintArrow(true);
       const hintLine = expectedMoveInfo
-        ? `${expectedMoveInfo.from} to ${expectedMoveInfo.to} (${expectedMoveInfo.san}). ${currentStep.explanation[language]}`
-        : currentStep.explanation[language];
+        ? `${expectedMoveInfo.from} to ${expectedMoveInfo.to} (${expectedMoveInfo.san}). ${currentNode.explanation[language]}`
+        : currentNode.explanation[language];
       speakText(hintLine);
       showToast({
         type: "error",
         title:
           language === "bn"
-            ? `অ্যারো দেখুন: ${currentStep.playerFrom} → ${currentStep.playerTo}`
-            : `Follow Arrow: ${currentStep.playerFrom} → ${currentStep.playerTo}`,
-        message: currentStep.explanation[language],
+            ? `অ্যারো দেখুন: ${currentNode.playerFrom} → ${currentNode.playerTo}`
+            : `Follow Arrow: ${currentNode.playerFrom} → ${currentNode.playerTo}`,
+        message: currentNode.explanation[language],
       });
     } else {
       const nudge =
@@ -214,21 +298,29 @@ export default function DrillPlayerPage({
 
   const resetDrill = () => {
     if (trialExpired) return;
-    setFen(drill.startFen);
-    setStepIdx(0);
+    if (pendingTimerRef.current !== null) {
+      window.clearTimeout(pendingTimerRef.current);
+      pendingTimerRef.current = null;
+    }
+    setFen(tree.startFen);
+    setNodeId(tree.initialNodeId);
+    setMoveCount(1);
     setSolved(false);
     setMistakeMade(false);
     setWrongAttempts(0);
     setShowHintArrow(false);
     setLastMove(undefined);
+    setLastOpponentBranch(null);
+    setIsBotThinking(Boolean(tree.openingOpponentSan));
+    setBranchRunSeed((s) => s + 1);
   };
 
   const triggerHint = () => {
-    if (!currentStep || solved || trialExpired) return;
+    if (!currentNode || solved || trialExpired || isBotThinking) return;
     setShowHintArrow(true);
     const hintLine = expectedMoveInfo
-      ? `Play ${expectedMoveInfo.from} to ${expectedMoveInfo.to}. ${currentStep.explanation[language]}`
-      : currentStep.explanation[language];
+      ? `Play ${expectedMoveInfo.from} to ${expectedMoveInfo.to}. ${currentNode.explanation[language]}`
+      : currentNode.explanation[language];
     speakText(hintLine);
   };
 
@@ -236,15 +328,32 @@ export default function DrillPlayerPage({
   const secs = String(trialSecondsLeft % 60).padStart(2, "0");
 
   const activeArrows =
-    solved || !currentStep || !showHintArrow
+    solved || !currentNode || !showHintArrow || isBotThinking
       ? []
       : [
           {
-            from: currentStep.playerFrom,
-            to: currentStep.playerTo,
+            from: currentNode.playerFrom,
+            to: currentNode.playerTo,
             intent: "best" as const,
           },
         ];
+
+  const phaseLabel =
+    currentNode?.phase === "start"
+      ? language === "bn"
+        ? "কীভাবে শুরু করবেন"
+        : "HOW TO START"
+      : currentNode?.phase === "setup"
+        ? language === "bn"
+          ? "সেটআপ তৈরি"
+          : "BUILD SETUP"
+        : currentNode?.phase === "sideline"
+          ? language === "bn"
+            ? "যদি অপোনেন্ট অন্য চাল দেয়"
+            : "WHAT IF SIDELINE"
+          : language === "bn"
+            ? "মেইন ট্র্যাপ"
+            : "MAIN TRAP";
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 px-3 py-4 sm:px-6 sm:py-8">
@@ -329,44 +438,47 @@ export default function DrillPlayerPage({
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-        {/* Left: Board + Side Banner */}
+        {/* Left: Board + Step-by-Step "How to Start & What If" Banner */}
         <div className="space-y-3 lg:col-span-7">
           <div className="rounded-xl border border-[#22A84E]/40 bg-[#25282E] p-3.5 sm:p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#4ADE80]">
-                {drill.category} · Move {Math.min(stepIdx + 1, drill.moves.length)} /{" "}
-                {drill.moves.length}
-              </p>
+              <div className="flex items-center gap-2">
+                <span className="rounded-md bg-[#22A84E]/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#4ADE80]">
+                  {phaseLabel}
+                </span>
+                <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#9CA3AF]">
+                  Move {moveCount}
+                </span>
+              </div>
 
-              {/* Clear Side Indicator */}
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide ${
                   playerSide === "black"
-                    ? "bg-[#111317] text-white border border-[#32363F]"
+                    ? "border border-[#32363F] bg-[#111317] text-white"
                     : "bg-white text-[#0F172A]"
                 }`}
               >
                 <span>{playerSide === "black" ? "♚" : "♔"}</span>
                 {language === "bn"
-                  ? `আপনি খেলছেন: ${playerSide === "black" ? "কালো (Black)" : "সাদা (White)"}`
+                  ? `আপনি খেলছেন: ${playerSide === "black" ? "কালো" : "সাদা"}`
                   : `You play: ${playerSide.toUpperCase()}`}
               </span>
             </div>
 
-            <p className="mt-1.5 text-base font-extrabold text-white sm:text-lg">
+            <p className="mt-2 text-base font-extrabold text-white sm:text-lg">
               {trialExpired
                 ? language === "bn"
                   ? "২ মিনিটের ফ্রি ট্রায়াল শেষ! আনলিমিটেড প্র্যাকটিস করতে কিনুন।"
                   : "2-minute free trial ended! Unlock Premium to keep practicing."
-                : solved
+                : isBotThinking
                   ? language === "bn"
-                    ? "অসাধারণ! ট্র্যাপ সম্পন্ন হয়েছে।"
-                    : "Trap Completed! Play again anytime."
-                  : showHintArrow && expectedMoveInfo
-                    ? `${expectedMoveInfo.from} → ${expectedMoveInfo.to} (${expectedMoveInfo.san}): ${currentStep?.explanation[language]}`
-                    : language === "bn"
-                      ? `${playerSide === "black" ? "কালো" : "সাদা"} ঘুঁটির সেরা চালটি খুঁজুন`
-                      : `Find ${playerSide === "black" ? "Black" : "White"}'s winning move`}
+                    ? "অপোনেন্ট চাল দিচ্ছে..."
+                    : "Opponent is playing..."
+                  : solved
+                    ? language === "bn"
+                      ? "অসাধারণ! গ্যাম্বিট লাইন সম্পূর্ণ হয়েছে।"
+                      : "Gambit Line Completed! Reset to practice another variation."
+                    : currentNode?.prompt[language]}
             </p>
           </div>
 
@@ -382,21 +494,21 @@ export default function DrillPlayerPage({
                 orientation={boardOrientation}
                 lastMove={lastMove}
                 arrows={activeArrows}
-                interactive={!solved && !trialExpired}
+                interactive={!solved && !trialExpired && !isBotThinking}
                 onMove={handleMove}
               />
             </div>
 
             {trialExpired && linkedPaidPdf && (
               <div className="absolute inset-0 flex items-center justify-center p-4">
-                <div className="w-full max-w-sm space-y-3 rounded-2xl border border-[#E2E8F0] bg-white p-5 text-center shadow-xl">
-                  <LockOpen className="mx-auto h-7 w-7 text-[#15803D]" />
-                  <h2 className="font-display text-lg font-bold text-[#0F172A]">
+                <div className="w-full max-w-sm space-y-3 rounded-2xl border border-[#32363F] bg-[#25282E] p-5 text-center shadow-xl">
+                  <LockOpen className="mx-auto h-7 w-7 text-[#4ADE80]" />
+                  <h2 className="font-display text-lg font-extrabold text-white">
                     {language === "bn"
                       ? "ফ্রি ট্রায়াল সময় শেষ"
                       : "Free Trial Ended"}
                   </h2>
-                  <p className="text-xs text-[#64748B]">
+                  <p className="text-xs text-[#9CA3AF]">
                     {language === "bn"
                       ? `আনলিমিটেড ড্রিল ও PDF গাইড পেতে ₹${linkedPaidPdf.priceInr} দিয়ে আনলক করুন।`
                       : `Unlock ${linkedPaidPdf.title.en} + unlimited board drills for ₹${linkedPaidPdf.priceInr}.`}
@@ -406,7 +518,7 @@ export default function DrillPlayerPage({
                     onClick={() =>
                       user ? setCheckoutOpen(true) : setAuthOpen(true)
                     }
-                    className="btn-chess-primary flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold"
+                    className="btn-chess-primary flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-extrabold"
                   >
                     <span>Unlock ₹{linkedPaidPdf.priceInr}</span>
                   </button>
@@ -416,7 +528,7 @@ export default function DrillPlayerPage({
           </div>
         </div>
 
-        {/* Right: Coach Panel, Arrow Hint & Explanation */}
+        {/* Right: Coach Panel, What-If Variations & Arrow Hint */}
         <div className="chess-panel space-y-4 rounded-xl p-5 lg:col-span-5">
           <div>
             <h1 className="font-display text-xl font-extrabold text-white">
@@ -424,10 +536,17 @@ export default function DrillPlayerPage({
             </h1>
             <p className="mt-1 text-xs text-[#9CA3AF]">
               {language === "bn"
-                ? `বোর্ডের দিক: ${boardOrientation === "white" ? "সাদা নিচে" : "কালো নিচে"} · ভুল করলে অটো অ্যারো দেখাবে`
-                : `Board view: ${boardOrientation} at bottom · Arrow hint activates after 2 misses`}
+                ? "শুরু থেকে গ্যাম্বিট তৈরি করুন · প্রতিবার অপোনেন্ট নতুন ভ্যারিয়েশন খেলতে পারে"
+                : "Build the gambit from Move 1 · Bot varies realistic opponent replies"}
             </p>
           </div>
+
+          {lastOpponentBranch && !solved && (
+            <div className="flex items-center gap-2 rounded-xl border border-[#32363F] bg-[#1F2228] px-3 py-2 text-xs font-bold text-[#CBD5E1]">
+              <GitBranch className="h-4 w-4 shrink-0 text-[#38BDF8]" />
+              <span>{lastOpponentBranch.label[language]}</span>
+            </div>
+          )}
 
           {trialExpired && linkedPaidPdf ? (
             <button
@@ -443,15 +562,18 @@ export default function DrillPlayerPage({
               <p className="flex items-center gap-2 text-sm font-extrabold text-[#4ADE80]">
                 <CheckCircle2 className="h-4 w-4" />
                 {language === "bn"
-                  ? "অসাধারণ! ট্র্যাপ সফল হয়েছে।"
-                  : "Trap Completed!"}
+                  ? "অসাধারণ! লাইন সম্পন্ন হয়েছে।"
+                  : "Gambit Line Completed!"}
               </p>
               <button
                 type="button"
                 onClick={resetDrill}
-                className="btn-chess-primary h-11 w-full rounded-xl text-xs font-extrabold"
+                className="btn-chess-primary flex h-11 w-full items-center justify-center gap-2 rounded-xl text-xs font-extrabold"
               >
-                Practice Again
+                <Shuffle className="h-4 w-4" />
+                {language === "bn"
+                  ? "আরেকটি ভ্যারিয়েশন প্র্যাকটিস করুন"
+                  : "Play Another Variation"}
               </button>
               {!hasFullAccess && linkedPaidPdf && (
                 <button
@@ -467,7 +589,7 @@ export default function DrillPlayerPage({
             </div>
           ) : (
             <div className="space-y-3">
-              {showHintArrow && currentStep ? (
+              {showHintArrow && currentNode ? (
                 <div className="space-y-2 rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-4">
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase text-[#FBBF24]">
@@ -477,17 +599,17 @@ export default function DrillPlayerPage({
                     <span className="rounded-md bg-[#111317] px-2 py-0.5 font-mono-code text-xs font-bold text-white">
                       {expectedMoveInfo
                         ? `${expectedMoveInfo.from} → ${expectedMoveInfo.to} (${expectedMoveInfo.san})`
-                        : `${currentStep.playerFrom} → ${currentStep.playerTo}`}
+                        : `${currentNode.playerFrom} → ${currentNode.playerTo}`}
                     </span>
                   </div>
                   <p className="text-sm font-medium leading-relaxed text-white">
-                    {currentStep?.explanation[language]}
+                    {currentNode.explanation[language]}
                   </p>
                   <button
                     type="button"
                     onClick={() =>
                       speakText(
-                        `${currentStep.playerFrom} to ${currentStep.playerTo}. ${currentStep.explanation[language] || ""}`
+                        `${currentNode.playerFrom} to ${currentNode.playerTo}. ${currentNode.explanation[language] || ""}`
                       )
                     }
                     className="btn-chess-dark inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-[#FBBF24]"
@@ -504,19 +626,29 @@ export default function DrillPlayerPage({
                         ? "১টি ভুল চাল হয়েছে। আর ১ বার ভুল করলে অ্যারো দিয়ে দেখিয়ে দেওয়া হবে।"
                         : "1 wrong move. One more miss will reveal the exact arrow and explanation."
                       : language === "bn"
-                        ? "বোর্ডে সঠিক ঘুঁটিটি টেনে নিয়ে বসান অথবা হিন্ট দেখুন।"
+                        ? "বোর্ডে সঠিক ঘুঁটিটি ড্র্যাগ বা ট্যাপ করে চাল দিন অথবা হিন্ট দেখুন।"
                         : "Drag or tap the right piece on the board, or click below for an arrow hint."}
                   </p>
-                  <button
-                    type="button"
-                    onClick={triggerHint}
-                    className="btn-chess-dark inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold text-[#4ADE80]"
-                  >
-                    <Lightbulb className="h-4 w-4" />
-                    {language === "bn"
-                      ? "অ্যারো ও কারণ দেখুন (Show Arrow)"
-                      : "Show Arrow & Why"}
-                  </button>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={triggerHint}
+                      className="btn-chess-dark inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold text-[#4ADE80]"
+                    >
+                      <Lightbulb className="h-4 w-4" />
+                      {language === "bn" ? "অ্যারো ও কারণ" : "Show Arrow & Why"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        currentNode && speakText(currentNode.prompt[language])
+                      }
+                      className="btn-chess-dark inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold text-[#38BDF8]"
+                    >
+                      <Volume2 className="h-4 w-4" />
+                      {language === "bn" ? "কোচের ভয়েস" : "Speak Step"}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

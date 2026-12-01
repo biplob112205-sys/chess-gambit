@@ -24,13 +24,40 @@ export function formatChessTextForSpeech(raw: string): string {
 }
 
 let sharedAudio: HTMLAudioElement | null = null;
+let audioUnlocked = false;
 
 function getSharedAudio(): HTMLAudioElement | null {
   if (typeof window === "undefined") return null;
   if (!sharedAudio) {
     sharedAudio = new Audio();
+    sharedAudio.preload = "auto";
   }
   return sharedAudio;
+}
+
+export function unlockCoachAudio(): void {
+  if (audioUnlocked || typeof window === "undefined") return;
+  const audio = getSharedAudio();
+  if (!audio) return;
+  audioUnlocked = true;
+  // Unlock HTMLAudioElement inside a direct user tap so iOS/Android allows later playback
+  const silentWav =
+    "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+  try {
+    audio.src = silentWav;
+    audio.volume = 0;
+    const p = audio.play();
+    if (p) {
+      p.then(() => {
+        audio.pause();
+        audio.volume = 1;
+      }).catch(() => {
+        audio.volume = 1;
+      });
+    }
+  } catch {
+    audio.volume = 1;
+  }
 }
 
 export function stopCoachSpeech(): void {

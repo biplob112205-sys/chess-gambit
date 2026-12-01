@@ -31,6 +31,7 @@ export default function PracticeArenaPage() {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {PRACTICE_DRILLS.map((drill) => {
           const done = completedDrills.includes(drill.slug);
+          const isFree = drill.slug === "stafford-8-move-mate";
           return (
             <Link
               key={drill.id}
@@ -46,9 +47,20 @@ export default function PracticeArenaPage() {
                   )}
                 </div>
                 <div>
-                  <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#9CA3AF]">
-                    {drill.category} · {done ? "Solved" : drill.difficulty}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#9CA3AF]">
+                      {drill.category} · {done ? "Solved" : drill.difficulty}
+                    </span>
+                    <span
+                      className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
+                        isFree
+                          ? "bg-[#22A84E]/20 text-[#4ADE80]"
+                          : "bg-[#F59E0B]/20 text-[#FBBF24]"
+                      }`}
+                    >
+                      {isFree ? "FREE" : "2m Trial · ₹49"}
+                    </span>
+                  </div>
                   <h2 className="font-display mt-0.5 text-lg font-extrabold text-white">
                     {drill.title[language]}
                   </h2>

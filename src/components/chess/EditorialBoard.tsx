@@ -8,6 +8,7 @@ import {
   squareToPercent,
 } from "@/lib/chess-helpers";
 import { useAcademyStore } from "@/lib/store";
+import { unlockCoachAudio } from "@/lib/voice-coach";
 import type { BoardArrowSpec } from "@/types/academy";
 
 interface EditorialBoardProps {
@@ -70,6 +71,12 @@ export function EditorialBoard({
       ? ["8", "7", "6", "5", "4", "3", "2", "1"]
       : ["1", "2", "3", "4", "5", "6", "7", "8"];
 
+  const getSquareIndex = (sq: string) => {
+    const f = files.indexOf(sq[0]);
+    const r = ranks.indexOf(sq[1]);
+    return { f, r };
+  };
+
   const getSquareFromPoint = (clientX: number, clientY: number): string | null => {
     const el = boardRef.current;
     if (!el) return null;
@@ -98,6 +105,7 @@ export function EditorialBoard({
     sq: string
   ) => {
     if (!interactive || !onMove) return;
+    unlockCoachAudio();
 
     // If user already selected a piece and tapped a legal target square, execute tap-to-move
     if (selectedSquare && legalTargets.has(sq)) {
@@ -178,15 +186,21 @@ export function EditorialBoard({
   return (
     <div
       ref={boardRef}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={() => setDrag(null)}
-      className="chess-board-touch-guard relative isolate z-0 aspect-square w-full overflow-hidden rounded-xl border border-[#32363F] bg-cover bg-center shadow-sm"
+      onPointerMove={interactive ? handlePointerMove : undefined}
+      onPointerUp={interactive ? handlePointerUp : undefined}
+      onPointerCancel={interactive ? () => setDrag(null) : undefined}
+      className={`${
+        interactive ? "chess-board-touch-guard" : "touch-pan-y select-none"
+      } relative isolate z-0 aspect-square w-full overflow-hidden rounded-xl border border-[#32363F] bg-cover bg-center shadow-sm`}
       style={{
         backgroundImage: `url(/chess-assets/boards/${boardSettings.boardTheme}.png)`,
       }}
     >
-      <div className="grid h-full w-full grid-cols-8 grid-rows-8">
+      <div
+        className={`grid h-full w-full grid-cols-8 grid-rows-8 ${
+          interactive ? "" : "pointer-events-none"
+        }`}
+      >
         {ranks.map((rank, rIdx) =>
           files.map((file, fIdx) => {
             const sq = `${file}${rank}`;
@@ -215,22 +229,39 @@ export function EditorialBoard({
                   <span className="pointer-events-none absolute inset-0 bg-[#22A84E]/40" />
                 )}
 
-                {piece && (
-                  <img
-                    src={`/chess-assets/pieces/${boardSettings.pieceSet}/${piece}.png`}
-                    alt={piece}
-                    draggable={false}
-                    className={`relative z-10 h-[86%] w-[86%] object-contain select-none transition-transform duration-150 ease-out ${
-                      isBeingDragged
-                        ? "opacity-25 scale-90"
-                        : isLast && lastMove?.to === sq
-                          ? "scale-105"
+                {piece && (() => {
+                  const isGliding =
+                    lastMove && lastMove.to === sq && lastMove.from !== sq;
+                  let glideStyle: React.CSSProperties | undefined;
+                  if (isGliding && lastMove) {
+                    const fromIdx = getSquareIndex(lastMove.from);
+                    const toIdx = getSquareIndex(lastMove.to);
+                    if (fromIdx.f >= 0 && toIdx.f >= 0) {
+                      glideStyle = {
+                        "--glide-x": `${(fromIdx.f - toIdx.f) * 116}%`,
+                        "--glide-y": `${(fromIdx.r - toIdx.r) * 116}%`,
+                      } as React.CSSProperties;
+                    }
+                  }
+                  return (
+                    <img
+                      key={isGliding ? `${piece}-${lastMove?.from}-${sq}` : piece}
+                      src={`/chess-assets/pieces/${boardSettings.pieceSet}/${piece}.png`}
+                      alt={piece}
+                      draggable={false}
+                      style={glideStyle}
+                      className={`relative z-10 h-[86%] w-[86%] object-contain select-none transition-transform duration-150 ease-out ${
+                        isGliding ? "chess-piece-glide" : ""
+                      } ${
+                        isBeingDragged
+                          ? "opacity-25 scale-90"
                           : interactive
                             ? "hover:scale-105"
                             : ""
-                    }`}
-                  />
-                )}
+                      }`}
+                    />
+                  );
+                })()}
 
                 {isLegal && !piece && (
                   <span className="pointer-events-none relative z-20 h-3 w-3 rounded-full bg-[#181715]/35" />

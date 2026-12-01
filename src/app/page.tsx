@@ -37,9 +37,9 @@ const CATEGORIES = [
 ] as const;
 
 const QUICK_GAMBITS = [
-  { label: "Stafford", slug: "stafford-8-move-mate" },
-  { label: "Lasker", slug: "lasker-underpromotion-trap" },
-  { label: "Fried Liver", slug: "fried-liver-attack" },
+  { label: "Stafford", slug: "stafford-8-move-mate", priceLabel: "FREE", isFree: true },
+  { label: "Lasker", slug: "lasker-underpromotion-trap", priceLabel: "₹49", isFree: false },
+  { label: "Fried Liver", slug: "fried-liver-attack", priceLabel: "₹49", isFree: false },
 ] as const;
 
 export default function StorefrontPage() {
@@ -92,36 +92,35 @@ export default function StorefrontPage() {
   return (
     <div className="min-h-screen bg-[#1D1F24] text-white">
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-6">
-        {/* Top Player Profile + Streak Header */}
-        <div className="flex items-center justify-between gap-3">
+        {/* Top Player Profile + Streak Header (Zero overlap on 360px-390px mobile) */}
+        <div className="flex items-center justify-between gap-2">
           <Link
             href={user ? "/account" : "/login"}
-            className="flex min-w-0 items-center gap-3 rounded-xl py-1 pr-2 transition hover:opacity-90"
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-xl py-1 pr-1 transition hover:opacity-90"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2E323B] text-base font-extrabold text-[#22A84E]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2E323B] text-sm font-extrabold text-[#22A84E]">
               {user ? (
                 user.name.charAt(0).toUpperCase()
               ) : (
-                <User className="h-5 w-5 text-[#9CA3AF]" />
+                <User className="h-4 w-4 text-[#9CA3AF]" />
               )}
             </div>
-            <div className="flex items-center gap-2">
-              <span className="font-display truncate text-lg font-extrabold text-white sm:text-xl">
-                {user
-                  ? user.name
-                  : language === "bn"
-                    ? "গেস্ট প্লেয়ার"
-                    : "Guest Player"}
-              </span>
-              <span className="rounded-md bg-[#2A2E36] px-2 py-0.5 text-xs font-bold text-[#CBD5E1]">
-                🇮🇳
-              </span>
-            </div>
+            <span className="font-display truncate text-sm font-extrabold text-white sm:text-xl">
+              {user
+                ? user.name
+                : language === "bn"
+                  ? "গেস্ট প্লেয়ার"
+                  : "Guest Player"}
+            </span>
+            <span className="shrink-0 rounded-md bg-[#2A2E36] px-1.5 py-0.5 text-[11px] font-bold text-[#CBD5E1]">
+              🇮🇳
+            </span>
           </Link>
 
-          <div className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#25282E] px-3.5 py-2 text-sm font-extrabold text-white sm:text-base">
-            <Flame className="h-5 w-5 text-[#F59E0B]" />
-            <span>
+          <div className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#32363F] bg-[#25282E] px-2.5 py-1.5 text-xs font-extrabold text-white sm:px-3.5 sm:py-2 sm:text-sm">
+            <Flame className="h-4 w-4 text-[#F59E0B]" />
+            <span className="sm:hidden">{streakCount}d</span>
+            <span className="hidden sm:inline">
               {streakCount} {language === "bn" ? "দিনের স্ট্রিক" : "Day Streak"}
             </span>
           </div>
@@ -166,7 +165,7 @@ export default function StorefrontPage() {
                 {language === "bn" ? "দ্রুত গ্যাম্বিট ড্রিল" : "Quick Gambit"}
               </h2>
 
-              {/* 3 Gambit Selector Pills */}
+              {/* 3 Gambit Selector Pills with FREE / ₹49 price indicator */}
               <div className="grid grid-cols-3 gap-2">
                 {QUICK_GAMBITS.map((g) => {
                   const active = selectedGambit === g.slug;
@@ -175,13 +174,20 @@ export default function StorefrontPage() {
                       key={g.slug}
                       type="button"
                       onClick={() => setSelectedGambit(g.slug)}
-                      className={`rounded-xl border px-2 py-2.5 text-xs font-extrabold transition ${
+                      className={`flex flex-col items-center rounded-xl border px-1.5 py-2 text-xs font-extrabold transition ${
                         active
                           ? "border-[#22A84E] bg-[#31353E] text-white"
                           : "border-[#32363F] bg-[#2A2E36] text-[#9CA3AF] hover:text-white"
                       }`}
                     >
-                      {g.label}
+                      <span>{g.label}</span>
+                      <span
+                        className={`mt-0.5 text-[10px] font-extrabold ${
+                          g.isFree ? "text-[#4ADE80]" : "text-[#FBBF24]"
+                        }`}
+                      >
+                        {g.priceLabel}
+                      </span>
                     </button>
                   );
                 })}

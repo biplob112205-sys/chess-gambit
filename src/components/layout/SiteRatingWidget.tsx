@@ -84,39 +84,39 @@ export function SiteRatingWidget() {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 backdrop-blur-xs sm:items-center sm:p-4">
-      <div className="w-full max-w-md rounded-2xl border border-[#E5E2DA] bg-[#FAF8F3] p-5 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 backdrop-blur-xs sm:items-center sm:p-4">
+      <div className="w-full max-w-md rounded-2xl border border-[#32363F] bg-[#25282E] p-5 text-white shadow-2xl">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#0F766E]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#4ADE80]">
               {language === "bn" ? "ফিডব্যাক" : "Quick Feedback"}
             </p>
-            <h3 className="font-display mt-0.5 text-lg font-bold text-[#181715]">
+            <h3 className="font-display mt-0.5 text-lg font-extrabold text-white">
               {language === "bn"
-                ? "ওয়েবসাইটটি আপনার কেমন লাগছে?"
-                : "How is your experience so far?"}
+                ? "ম্যাচ/ড্রিলটি কেমন লাগল?"
+                : "How was your match?"}
             </h3>
           </div>
           <button
             type="button"
             onClick={handleClose}
             aria-label="Close rating modal"
-            className="rounded-lg p-1.5 text-[#706B61] hover:bg-white hover:text-[#181715]"
+            className="rounded-lg p-1.5 text-[#9CA3AF] hover:bg-[#32363F] hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {submitted ? (
-          <div className="mt-5 flex flex-col items-center gap-2 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] p-6 text-center">
-            <CheckCircle2 className="h-8 w-8 text-[#0F766E]" />
-            <p className="text-sm font-bold text-[#064E3B]">
+          <div className="mt-5 flex flex-col items-center gap-2 rounded-xl border border-[#22A84E]/40 bg-[#22A84E]/15 p-6 text-center">
+            <CheckCircle2 className="h-8 w-8 text-[#4ADE80]" />
+            <p className="text-sm font-bold text-[#4ADE80]">
               {language === "bn" ? "আপনার রেটিংয়ের জন্য ধন্যবাদ!" : "Thank you!"}
             </p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-            <div className="flex items-center justify-center gap-2 rounded-xl border border-[#E5E2DA] bg-white py-3">
+            <div className="flex items-center justify-center gap-2 rounded-xl border border-[#32363F] bg-[#1F2228] py-3">
               {[1, 2, 3, 4, 5].map((value) => (
                 <button
                   key={value}

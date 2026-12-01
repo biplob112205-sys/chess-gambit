@@ -49,6 +49,20 @@
   -webkit-user-select: none;
 }
 
+@keyframes chess-glide {
+  from {
+    transform: translate(var(--glide-x, 0%), var(--glide-y, 0%));
+  }
+  to {
+    transform: translate(0%, 0%);
+  }
+}
+
+.chess-piece-glide {
+  animation: chess-glide 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
 .chess-panel {
   background-color: #25282E;
   border: 1px solid #32363F;

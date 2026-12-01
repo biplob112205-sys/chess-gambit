@@ -43,7 +43,7 @@ export function DesktopSidebar() {
   return (
     <aside
       onMouseLeave={() => setActiveFlyout(null)}
-      className="hidden md:sticky md:top-0 md:z-40 md:flex md:h-screen md:w-48 md:shrink-0 md:flex-col md:justify-between md:border-r md:border-[#34322E] md:bg-[#262421] md:px-3 md:py-4 md:text-[#E5E5E3]"
+      className="hidden md:sticky md:top-0 md:z-40 md:flex md:h-screen md:w-52 md:shrink-0 md:flex-col md:justify-between md:border-r md:border-[#34322E] md:bg-[#262421] md:px-3 md:py-4 md:text-[#E5E5E3]"
     >
       <div className="space-y-3">
         {/* Top Brand Logo */}

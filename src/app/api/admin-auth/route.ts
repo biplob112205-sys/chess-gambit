@@ -44,6 +44,21 @@ export async function GET(req: Request) {
     });
   }
 
+  if (url.searchParams.get("ownerCheck") === "1") {
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(
+      `owner_secret:${ip}`,
+      AUTH_MAX_ATTEMPTS,
+      AUTH_WINDOW_MS,
+      AUTH_LOCKOUT_MS
+    );
+    return NextResponse.json({
+      remainingAttempts: rl.remaining,
+      locked: !rl.allowed,
+      retryAfterSec: rl.retryAfterSec,
+    });
+  }
+
   const staff = getStaffFromRequest(req);
   if (!staff) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -112,7 +127,12 @@ export async function POST(req: Request) {
       const rl = checkRateLimit(rlKey, AUTH_MAX_ATTEMPTS, AUTH_WINDOW_MS, AUTH_LOCKOUT_MS);
       if (!rl.allowed) {
         return NextResponse.json(
-          { error: `Too many failed attempts. Locked for ${Math.ceil(rl.retryAfterSec / 60)} min.` },
+          {
+            error: `0 attempts left. Locked for ${Math.ceil(rl.retryAfterSec / 60)} min.`,
+            remainingAttempts: 0,
+            locked: true,
+            retryAfterSec: rl.retryAfterSec,
+          },
           { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
         );
       }
@@ -120,19 +140,36 @@ export async function POST(req: Request) {
       const secretCode = String(body.code || "");
       const owner = store.staff.find((s) => s.role === "owner");
       if (!owner || !verifyOwnerSecretCode(secretCode)) {
-        recordRateLimitHit(rlKey, AUTH_MAX_ATTEMPTS, AUTH_WINDOW_MS, AUTH_LOCKOUT_MS);
+        const hit = recordRateLimitHit(
+          rlKey,
+          AUTH_MAX_ATTEMPTS,
+          AUTH_WINDOW_MS,
+          AUTH_LOCKOUT_MS
+        );
         appendAuditLog(store, {
           actorEmail: owner?.email || "owner",
           actorRole: "owner",
-          action: "OWNER_SECRET_LOGIN_FAILED",
+          action: hit.locked ? "OWNER_SECRET_LOCKOUT" : "OWNER_SECRET_LOGIN_FAILED",
           ip,
-          status: "failed",
-          detail: "Invalid secret access code",
+          status: hit.locked ? "blocked" : "failed",
+          detail: `Invalid secret access code (${hit.remaining} left)`,
         });
         writeAdminStore(store);
         return NextResponse.json(
-          { error: "Invalid access code." },
-          { status: 401 }
+          {
+            error: hit.locked
+              ? `0 attempts left. Locked for ${Math.ceil(hit.retryAfterSec / 60)} min.`
+              : `Invalid access code. ${hit.remaining} ${hit.remaining === 1 ? "attempt" : "attempts"} left.`,
+            remainingAttempts: hit.remaining,
+            locked: hit.locked,
+            retryAfterSec: hit.retryAfterSec,
+          },
+          {
+            status: hit.locked ? 429 : 401,
+            ...(hit.locked
+              ? { headers: { "Retry-After": String(hit.retryAfterSec) } }
+              : {}),
+          }
         );
       }
 

@@ -362,19 +362,29 @@ export default function DrillPlayerPage({
         return true;
       }
 
-      const evalCheck = evaluateContinuationMove(fenBefore, fenAfter, playerSide);
-      if (evalCheck.isBlunder && conversionAdvice?.bestMove) {
-        const warn =
-          language === "bn"
-            ? `সতর্কতা: এই চালে সুবিধা কমে গেছে! কোচের সেরা চাল ছিল ${conversionAdvice.bestMove.san} — চাইলে Undo করতে পারেন।`
-            : `Careful: that drops your advantage! Coach preferred ${conversionAdvice.bestMove.san} — you can Undo or keep playing.`;
-        setLastBlunderWarning(warn);
-        showToast({
-          type: "error",
-          title: language === "bn" ? "কোচের সতর্কতা" : "Coach Warning",
-          message: warn,
-        });
-      }
+      // Defer minimax evaluation until after the browser paints the moved piece
+      const beforeFen = fenBefore;
+      const afterFen = fenAfter;
+      const prevAdvice = conversionAdvice;
+      window.setTimeout(() => {
+        const evalCheck = evaluateContinuationMove(
+          beforeFen,
+          afterFen,
+          playerSide
+        );
+        if (evalCheck.isBlunder && prevAdvice?.bestMove) {
+          const warn =
+            language === "bn"
+              ? `সতর্কতা: এই চালে সুবিধা কমে গেছে! কোচের সেরা চাল ছিল ${prevAdvice.bestMove.san} — চাইলে Undo করতে পারেন।`
+              : `Careful: that drops your advantage! Coach preferred ${prevAdvice.bestMove.san} — you can Undo or keep playing.`;
+          setLastBlunderWarning(warn);
+          showToast({
+            type: "error",
+            title: language === "bn" ? "কোচের সতর্কতা" : "Coach Warning",
+            message: warn,
+          });
+        }
+      }, 60);
 
       executeConversionBotReply(chess, false);
       return true;

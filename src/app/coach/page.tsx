@@ -92,50 +92,17 @@ export default function CoachGamePage() {
     const expectedTurn = playerColor === "white" ? "w" : "b";
     if (chess.turn() !== expectedTurn) return false;
 
-    const evalBefore = findBestMove(chess.fen(), 2);
+    const fenBefore = chess.fen();
     const prevMove = chess.move({ from, to, promotion: "q" });
     if (!prevMove) {
       playChessSound("illegal", boardSettings.soundTheme, boardSettings.soundEnabled);
       return false;
     }
 
-    const evalAfter = findBestMove(chess.fen(), 2);
-    const swing =
-      playerColor === "white"
-        ? evalAfter.scoreCp - evalBefore.scoreCp
-        : evalBefore.scoreCp - evalAfter.scoreCp;
-
-    const newArrows: BoardArrowSpec[] = [];
-    let msg: { en: string; bn: string };
-
-    if (swing < -140 && evalBefore.bestMove) {
-      setIsBlunder(true);
-      newArrows.push({ from, to, intent: "threat" });
-      newArrows.push({
-        from: evalBefore.bestMove.from,
-        to: evalBefore.bestMove.to,
-        intent: "best",
-      });
-      msg = {
-        en: `Mistake! ${prevMove.san} drops material. Best move was ${evalBefore.bestMove.san} (Green arrow) — tap Undo to fix it!`,
-        bn: `ভুল চাল! ${prevMove.san} খেলায় পয়েন্ট নষ্ট হচ্ছে। সেরা চাল ছিল ${evalBefore.bestMove.san} (সবুজ অ্যারো) — Undo চাপুন!`,
-      };
-    } else {
-      setIsBlunder(false);
-      newArrows.push({ from, to, intent: "best" });
-      msg = {
-        en: `Great move (${prevMove.san})! Good piece activity and board control.`,
-        bn: `দারুণ চাল (${prevMove.san})! আপনার গুটি ভালো পজিশনে যাচ্ছে।`,
-      };
-    }
-
-    setArrows(newArrows);
-    setCoachMessage(msg);
-    setMoveLog((prev) => [...prev, prevMove.san]);
-    speakCoachLine(msg[language], language, Boolean(boardSettings.voiceEnabled));
-    setFen(chess.fen());
+    const fenAfter = chess.fen();
+    setFen(fenAfter);
     setLastMove({ from, to });
-
+    setMoveLog((prev) => [...prev, prevMove.san]);
     playChessSound(
       prevMove.san.includes("+")
         ? "check"
@@ -146,7 +113,45 @@ export default function CoachGamePage() {
       boardSettings.soundEnabled
     );
 
-    playTeacherTurn(chess);
+    // Defer minimax evaluation until after the piece paints on the board (0ms lag)
+    window.setTimeout(() => {
+      const evalBefore = findBestMove(fenBefore, 2);
+      const evalAfter = findBestMove(fenAfter, 2);
+      const swing =
+        playerColor === "white"
+          ? evalAfter.scoreCp - evalBefore.scoreCp
+          : evalBefore.scoreCp - evalAfter.scoreCp;
+
+      const newArrows: BoardArrowSpec[] = [];
+      let msg: { en: string; bn: string };
+
+      if (swing < -140 && evalBefore.bestMove) {
+        setIsBlunder(true);
+        newArrows.push({ from, to, intent: "threat" });
+        newArrows.push({
+          from: evalBefore.bestMove.from,
+          to: evalBefore.bestMove.to,
+          intent: "best",
+        });
+        msg = {
+          en: `Mistake! ${prevMove.san} drops material. Best move was ${evalBefore.bestMove.san} (Green arrow) — tap Undo to fix it!`,
+          bn: `ভুল চাল! ${prevMove.san} খেলায় পয়েন্ট নষ্ট হচ্ছে। সেরা চাল ছিল ${evalBefore.bestMove.san} (সবুজ অ্যারো) — Undo চাপুন!`,
+        };
+      } else {
+        setIsBlunder(false);
+        newArrows.push({ from, to, intent: "best" });
+        msg = {
+          en: `Great move (${prevMove.san})! Good piece activity and board control.`,
+          bn: `দারুণ চাল (${prevMove.san})! আপনার গুটি ভালো পজিশনে যাচ্ছে।`,
+        };
+      }
+
+      setArrows(newArrows);
+      setCoachMessage(msg);
+      speakCoachLine(msg[language], language, Boolean(boardSettings.voiceEnabled));
+      playTeacherTurn(chess);
+    }, 30);
+
     return true;
   };
 

@@ -195,11 +195,21 @@ function getDefaultData(): AdminStoreData {
   };
 }
 
+let cachedStore: AdminStoreData | null = null;
+let cachedStoreAt = 0;
+const STORE_CACHE_TTL_MS = 2000;
+
 export function readAdminStore(): AdminStoreData {
+  const now = Date.now();
+  if (cachedStore && now - cachedStoreAt < STORE_CACHE_TTL_MS) {
+    return cachedStore;
+  }
   const filePath = getStorePath();
   if (!fs.existsSync(filePath)) {
     const defaults = getDefaultData();
     fs.writeFileSync(filePath, JSON.stringify(defaults, null, 2), "utf8");
+    cachedStore = defaults;
+    cachedStoreAt = now;
     return defaults;
   }
   try {
@@ -207,7 +217,7 @@ export function readAdminStore(): AdminStoreData {
       fs.readFileSync(filePath, "utf8")
     ) as Partial<AdminStoreData>;
     const defaults = getDefaultData();
-    return {
+    const hydrated: AdminStoreData = {
       ...defaults,
       ...parsed,
       paymentConfig: { ...defaults.paymentConfig, ...(parsed.paymentConfig || {}) },
@@ -222,6 +232,9 @@ export function readAdminStore(): AdminStoreData {
       ratings: Array.isArray(parsed.ratings) ? parsed.ratings : [],
       auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
     };
+    cachedStore = hydrated;
+    cachedStoreAt = now;
+    return hydrated;
   } catch {
     return getDefaultData();
   }
@@ -229,7 +242,11 @@ export function readAdminStore(): AdminStoreData {
 
 export function writeAdminStore(data: AdminStoreData) {
   const filePath = getStorePath();
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf8");
+  const tmpPath = `${filePath}.${process.pid}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), "utf8");
+  fs.renameSync(tmpPath, filePath);
+  cachedStore = data;
+  cachedStoreAt = Date.now();
 }
 
 export function appendAuditLog(

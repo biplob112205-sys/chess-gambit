@@ -79,9 +79,14 @@ export function getUserSecret(): string {
 export function verifyOwnerSecretCode(code: string): boolean {
   const trimmed = code.trim();
   if (!trimmed) return false;
+  const normalized = trimmed.toUpperCase();
 
   const envCode = process.env.OWNER_SECRET_LOGIN_CODE;
-  if (envCode && timingSafeStringEqual(trimmed, envCode)) {
+  if (
+    envCode &&
+    (timingSafeStringEqual(trimmed, envCode) ||
+      timingSafeStringEqual(normalized, envCode.trim().toUpperCase()))
+  ) {
     return true;
   }
 
@@ -91,10 +96,22 @@ export function verifyOwnerSecretCode(code: string): boolean {
   if (!secrets.ownerAccessSalt || !secrets.ownerAccessHash) {
     return false;
   }
-  const computed = crypto.scryptSync(trimmed, secrets.ownerAccessSalt, 64);
   const expected = Buffer.from(secrets.ownerAccessHash, "hex");
-  if (computed.length !== expected.length) return false;
-  return crypto.timingSafeEqual(computed, expected);
+  const computedExact = crypto.scryptSync(trimmed, secrets.ownerAccessSalt, 64);
+  if (
+    computedExact.length === expected.length &&
+    crypto.timingSafeEqual(computedExact, expected)
+  ) {
+    return true;
+  }
+  const computedUpper = crypto.scryptSync(normalized, secrets.ownerAccessSalt, 64);
+  if (
+    computedUpper.length === expected.length &&
+    crypto.timingSafeEqual(computedUpper, expected)
+  ) {
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -184,27 +201,55 @@ export function checkRateLimit(
   };
 }
 
+const MAX_RATE_BUCKETS = 10_000;
+
+function pruneRateBuckets(now: number) {
+  if (rateBuckets.size < MAX_RATE_BUCKETS) return;
+  for (const [k, v] of rateBuckets.entries()) {
+    if ((!v.lockedUntil || v.lockedUntil <= now) && v.resetAt <= now) {
+      rateBuckets.delete(k);
+    }
+  }
+  if (rateBuckets.size >= MAX_RATE_BUCKETS) {
+    const firstKey = rateBuckets.keys().next().value;
+    if (firstKey) rateBuckets.delete(firstKey);
+  }
+}
+
 export function recordRateLimitHit(
   key: string,
   maxAttempts: number,
   windowMs: number,
   lockoutMs?: number
-): void {
+): { remaining: number; locked: boolean; retryAfterSec: number } {
   const now = Date.now();
+  pruneRateBuckets(now);
   const existing = rateBuckets.get(key);
   if (!existing || existing.resetAt <= now) {
+    const locked = maxAttempts <= 1 && Boolean(lockoutMs);
     rateBuckets.set(key, {
       count: 1,
       resetAt: now + windowMs,
+      ...(locked && lockoutMs ? { lockedUntil: now + lockoutMs } : {}),
     });
-    return;
+    return {
+      remaining: Math.max(0, maxAttempts - 1),
+      locked,
+      retryAfterSec: locked && lockoutMs ? Math.ceil(lockoutMs / 1000) : 0,
+    };
   }
   const nextCount = existing.count + 1;
   existing.count = nextCount;
-  if (nextCount >= maxAttempts && lockoutMs) {
+  const locked = nextCount >= maxAttempts && Boolean(lockoutMs);
+  if (locked && lockoutMs) {
     existing.lockedUntil = now + lockoutMs;
   }
   rateBuckets.set(key, existing);
+  return {
+    remaining: Math.max(0, maxAttempts - nextCount),
+    locked,
+    retryAfterSec: locked && lockoutMs ? Math.ceil(lockoutMs / 1000) : 0,
+  };
 }
 
 export function clearRateLimit(key: string): void {

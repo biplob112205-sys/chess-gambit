@@ -26,6 +26,8 @@ export const dynamic = "force-dynamic";
 
 const OWNER_MASTER_CODE =
   process.env.OWNER_SETUP_CODE || "BIPLOB-OWNER-2026";
+const OWNER_ACCESS_OTC =
+  process.env.OWNER_ACCESS_OTC || "ChessGambitAdminBiplob";
 
 const AUTH_MAX_ATTEMPTS = 5;
 const AUTH_WINDOW_MS = 15 * 60 * 1000;
@@ -244,25 +246,36 @@ export async function POST(req: Request) {
         return res;
       }
 
-      if (
+      const matchesSingleUseOtc = Boolean(
         action === "login_otc" &&
-        otc &&
-        store.activeOtc &&
-        new Date(store.activeOtc.expiresAt).getTime() > Date.now() &&
-        timingSafeStringEqual(store.activeOtc.code, otc)
-      ) {
+          otc &&
+          store.activeOtc &&
+          new Date(store.activeOtc.expiresAt).getTime() > Date.now() &&
+          timingSafeStringEqual(store.activeOtc.code, otc)
+      );
+      const matchesPermanentOtc = Boolean(
+        action === "login_otc" &&
+          otc &&
+          timingSafeStringEqual(OWNER_ACCESS_OTC, otc)
+      );
+
+      if (matchesSingleUseOtc || matchesPermanentOtc) {
         const owner = store.staff.find((s) => s.role === "owner");
         if (owner) {
           clearRateLimit(rlKey);
-          // Single-use OTC: invalidate immediately after use
-          store.activeOtc = null;
+          if (matchesSingleUseOtc) {
+            // Single-use OTC: invalidate immediately after use
+            store.activeOtc = null;
+          }
           appendAuditLog(store, {
             actorEmail: owner.email,
             actorRole: owner.role,
             action: "LOGIN_OTC_SUCCESS",
             ip,
             status: "success",
-            detail: "Single-use OTC consumed",
+            detail: matchesSingleUseOtc
+              ? "Single-use OTC consumed"
+              : "Owner OTC verified",
           });
           writeAdminStore(store);
 

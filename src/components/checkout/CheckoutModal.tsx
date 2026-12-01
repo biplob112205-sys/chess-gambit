@@ -178,8 +178,8 @@ export function CheckoutPanel({
   if (alreadyUnlocked) {
     return (
       <div className="space-y-4">
-        <div className="rounded-xl border border-[#15803D]/30 bg-[#DCFCE7] p-4">
-          <p className="flex items-center gap-2 text-sm font-bold text-[#15803D]">
+        <div className="rounded-xl border border-[#22A84E]/40 bg-[#22A84E]/15 p-4">
+          <p className="flex items-center gap-2 text-sm font-bold text-[#4ADE80]">
             <CheckCircle2 className="h-4 w-4" />
             {language === "bn" ? "আনলক সম্পন্ন হয়েছে!" : "Unlocked & Ready!"}
           </p>
@@ -199,14 +199,14 @@ export function CheckoutPanel({
   if (step === "submitted" && existingOrder) {
     return (
       <div className="space-y-4">
-        <div className="rounded-xl border border-[#F59E0B]/40 bg-[#FEF3C7]/60 p-4">
-          <p className="flex items-center gap-2 text-sm font-bold text-[#111827]">
-            <Clock className="h-4 w-4 text-[#B45309]" />
+        <div className="rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/15 p-4">
+          <p className="flex items-center gap-2 text-sm font-bold text-[#FBBF24]">
+            <Clock className="h-4 w-4" />
             {language === "bn"
               ? "পেমেন্ট যাচাই চলছে"
               : "Verifying Payment"}
           </p>
-          <p className="mt-1 font-mono-code text-xs text-[#6B7280]">
+          <p className="mt-1 font-mono-code text-xs text-[#CBD5E1]">
             UTR: {existingOrder.utrNumber} · ₹{existingOrder.amountPaidInr}
           </p>
         </div>
@@ -218,7 +218,7 @@ export function CheckoutPanel({
             setIsChecking(false);
           }}
           disabled={isChecking}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] text-sm font-bold text-[#111827]"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#32363F] bg-[#25282E] text-sm font-bold text-white hover:bg-[#2F333C]"
         >
           <RefreshCw className={`h-4 w-4 ${isChecking ? "animate-spin" : ""}`} />
           <span>Check Unlock Status</span>
@@ -228,45 +228,62 @@ export function CheckoutPanel({
   }
 
   return (
-    <form onSubmit={handleSubmitPayment} className="space-y-4">
+    <form onSubmit={handleSubmitPayment} className="space-y-4 text-white">
       {/* Order Summary Card */}
-      <div className="chess-panel rounded-xl p-3.5">
-        <div className="flex items-center justify-between gap-2">
+      <div className="rounded-xl border border-[#32363F] bg-[#25282E] p-3.5">
+        <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-[#111827]">
+            <p className="truncate text-sm font-extrabold text-white">
               {item.title}
             </p>
-            <p className="text-xs text-[#6B7280]">Instant PDF + PGN · No hidden fees</p>
+            <p className="mt-0.5 text-xs text-[#9CA3AF]">
+              {language === "bn"
+                ? "তাৎক্ষণিক PDF + PGN + আনলিমিটেড ড্রিলস"
+                : "Instant PDF + PGN + Unlimited Drills · Lifetime"}
+            </p>
           </div>
-          <span className="shrink-0 rounded-lg bg-[#FEF3C7] px-3 py-1 font-mono-code text-base font-bold text-[#B45309]">
+          <span className="shrink-0 rounded-lg border border-[#22A84E]/40 bg-[#22A84E]/15 px-3 py-1 font-mono-code text-base font-extrabold text-[#4ADE80]">
             ₹{item.priceInr}
           </span>
         </div>
       </div>
 
-      {/* One-Tap UPI Intent Buttons */}
-      <div className="space-y-2">
-        <p className="text-xs font-bold text-[#111827]">
-          One-Tap UPI App
-        </p>
+      {/* Step 1: One-Tap UPI Intent Buttons */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-[#CBD5E1]">
+            {language === "bn"
+              ? `ধাপ ১ · ₹${item.priceInr} UPI পেমেন্ট করুন`
+              : `Step 1 · Pay ₹${item.priceInr} via UPI`}
+          </p>
+          <span className="rounded-md bg-[#22A84E]/15 px-2 py-0.5 text-[10px] font-bold text-[#4ADE80]">
+            Zero Fee
+          </span>
+        </div>
+
         <div className="grid grid-cols-3 gap-2">
           {["GPay", "PhonePe", "Paytm"].map((app) => (
             <a
               key={app}
               href={upiIntentUrl}
-              className="flex h-12 items-center justify-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] text-xs font-bold text-[#111827] hover:border-[#0F0F0F]"
+              className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#32363F] bg-[#25282E] text-xs font-bold text-white transition hover:border-[#22A84E] hover:bg-[#2B3038]"
             >
-              <Smartphone className="h-3.5 w-3.5" />
+              <Smartphone className="h-3.5 w-3.5 text-[#4ADE80]" />
               <span>{app}</span>
             </a>
           ))}
         </div>
 
-        <div className="flex items-center justify-between rounded-xl border border-[#E5E7EB] bg-white px-3 py-2.5">
-          <span className="font-mono-code text-xs font-bold text-[#111827]">
-            {upiId}
-          </span>
-          <div className="flex items-center gap-1.5">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-[#32363F] bg-[#16181D] px-3.5 py-2.5">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">
+              UPI ID
+            </p>
+            <p className="truncate font-mono-code text-xs font-bold text-[#4ADE80]">
+              {upiId}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -274,15 +291,19 @@ export function CheckoutPanel({
                 setCopiedUpi(true);
                 setTimeout(() => setCopiedUpi(false), 1800);
               }}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-[#F8F9FA] px-2.5 py-1 text-[11px] font-bold"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#32363F] bg-[#25282E] px-2.5 text-[11px] font-bold text-white hover:bg-[#2F333C]"
             >
-              <Copy className="h-3 w-3" />
-              {copiedUpi ? "Copied" : "Copy"}
+              <Copy className="h-3 w-3 text-[#4ADE80]" />
+              {copiedUpi ? "Copied!" : "Copy"}
             </button>
             <button
               type="button"
               onClick={() => setShowQr((q) => !q)}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-[#F8F9FA] px-2.5 py-1 text-[11px] font-bold"
+              className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-bold ${
+                showQr
+                  ? "border-[#22A84E] bg-[#22A84E]/15 text-[#4ADE80]"
+                  : "border-[#32363F] bg-[#25282E] text-white hover:bg-[#2F333C]"
+              }`}
             >
               <QrCode className="h-3 w-3" />
               QR
@@ -290,25 +311,38 @@ export function CheckoutPanel({
           </div>
         </div>
 
-        {showQr && config?.qrImageDataUrl && (
-          <img
-            src={config.qrImageDataUrl}
-            alt="UPI QR"
-            className="mx-auto h-40 w-40 rounded-xl border border-[#E5E7EB] bg-white object-contain p-1"
-          />
+        {showQr && (
+          <div className="rounded-xl border border-[#32363F] bg-[#25282E] p-3 text-center">
+            {config?.qrImageDataUrl ? (
+              <img
+                src={config.qrImageDataUrl}
+                alt="UPI QR"
+                className="mx-auto h-40 w-40 rounded-xl border border-[#32363F] bg-white object-contain p-1.5"
+              />
+            ) : (
+              <p className="text-xs font-medium text-[#CBD5E1]">
+                QR image not uploaded yet — copy <span className="font-mono-code font-bold text-[#4ADE80]">{upiId}</span> or tap GPay / PhonePe / Paytm above.
+              </p>
+            )}
+          </div>
         )}
       </div>
 
-      {/* UTR Verification Input */}
+      {/* Step 2: UTR Verification Input */}
       <div className="space-y-2.5">
+        <p className="text-xs font-extrabold uppercase tracking-wider text-[#CBD5E1]">
+          {language === "bn"
+            ? "ধাপ ২ · ১২-সংখ্যার UTR / রেফারেন্স নম্বর দিন"
+            : "Step 2 · Enter 12-Digit UPI UTR / Ref No."}
+        </p>
         <input
           type="text"
           required
           minLength={6}
           value={utrNumber}
           onChange={(e) => setUtrNumber(e.target.value)}
-          placeholder="Enter 12-digit UPI UTR / Ref No. *"
-          className="h-12 w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 font-mono-code text-sm focus:border-[#0F0F0F] focus:outline-none"
+          placeholder="e.g. 432819045612 (12-digit UTR) *"
+          className="h-12 w-full rounded-xl border border-[#32363F] bg-[#16181D] px-3.5 font-mono-code text-sm font-semibold text-white placeholder:text-[#64748B] focus:border-[#22A84E] focus:outline-none"
         />
         <div className="grid grid-cols-2 gap-2">
           <input
@@ -317,7 +351,7 @@ export function CheckoutPanel({
             value={buyerName}
             onChange={(e) => setBuyerName(e.target.value)}
             placeholder="Your Name"
-            className="h-10 rounded-xl border border-[#E5E7EB] bg-white px-3 text-xs"
+            className="h-10 rounded-xl border border-[#32363F] bg-[#16181D] px-3 text-xs font-medium text-white placeholder:text-[#64748B] focus:border-[#22A84E] focus:outline-none"
           />
           <input
             type="text"
@@ -325,17 +359,21 @@ export function CheckoutPanel({
             value={buyerContact}
             onChange={(e) => setBuyerContact(e.target.value)}
             placeholder="Phone / Gmail"
-            className="h-10 rounded-xl border border-[#E5E7EB] bg-white px-3 text-xs"
+            className="h-10 rounded-xl border border-[#32363F] bg-[#16181D] px-3 text-xs font-medium text-white placeholder:text-[#64748B] focus:border-[#22A84E] focus:outline-none"
           />
         </div>
       </div>
 
-      {error && <p className="text-xs font-semibold text-[#DC2626]">{error}</p>}
+      {error && (
+        <div className="rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
+          {error}
+        </div>
+      )}
 
       <button
         type="submit"
         disabled={isSubmitting}
-        className="btn-chess-primary flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold disabled:opacity-60"
+        className="btn-chess-primary flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-extrabold disabled:opacity-60"
       >
         <span>
           {isSubmitting
@@ -344,9 +382,9 @@ export function CheckoutPanel({
         </span>
       </button>
 
-      <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-[#6B7280]">
-        <Lock className="h-3 w-3" />
-        <span>Instant PDF unlock immediately after payment</span>
+      <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-[#9CA3AF]">
+        <Lock className="h-3 w-3 text-[#4ADE80]" />
+        <span>Instant PDF unlock immediately after payment verification</span>
       </p>
     </form>
   );
@@ -365,16 +403,26 @@ export function CheckoutModal({
 }) {
   if (!open || !item) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-xs sm:items-center sm:p-4">
-      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-[#E5E7EB] bg-white p-5 shadow-2xl sm:rounded-2xl">
-        <div className="mb-4 flex items-center justify-between border-b border-[#E5E7EB] pb-3">
-          <h2 className="font-display text-base font-bold text-[#111827]">
-            Instant UPI Checkout
-          </h2>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-[#32363F] bg-[#1F2228] p-5 text-white shadow-2xl sm:rounded-2xl">
+        <div className="mb-4 flex items-center justify-between border-b border-[#32363F] pb-3.5">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#22A84E]/15 text-[#4ADE80]">
+              <Lock className="h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="font-display text-base font-extrabold text-white">
+                Instant UPI Checkout
+              </h2>
+              <p className="text-[11px] font-medium text-[#9CA3AF]">
+                Direct Verified Payment · Chess Gambit Academy
+              </p>
+            </div>
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-[#6B7280] hover:text-[#111827]"
+            className="rounded-lg p-1.5 text-[#9CA3AF] transition hover:bg-[#2F333C] hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>

@@ -324,24 +324,24 @@ export default function CoachGamePage() {
         <div className="space-y-4 lg:col-span-5">
           <div className="chess-panel space-y-3 rounded-xl p-4 sm:p-5">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-base font-bold text-[#0F172A]">
+              <h2 className="font-display text-base font-extrabold text-white">
                 {language === "bn" ? "চাল তালিকা (Move List)" : "Move History"}
               </h2>
-              <span className="font-mono-code text-xs font-bold text-[#64748B]">
+              <span className="font-mono-code text-xs font-bold text-[#9CA3AF]">
                 {Math.ceil(moveLog.length / 2)} moves
               </span>
             </div>
 
-            <div className="flex min-h-[96px] flex-wrap content-start gap-1.5 rounded-xl border border-[#E2E8F0] bg-white p-3">
+            <div className="flex min-h-[96px] flex-wrap content-start gap-1.5 rounded-xl border border-[#32363F] bg-[#1F2228] p-3">
               {moveLog.length === 0 ? (
-                <span className="text-xs text-[#64748B]">
+                <span className="text-xs text-[#9CA3AF]">
                   Moves will appear here as you play...
                 </span>
               ) : (
                 moveLog.map((san, idx) => (
                   <span
                     key={`${san}-${idx}`}
-                    className="rounded-md bg-[#F8FAFC] px-2 py-0.5 font-mono-code text-xs font-bold text-[#0F172A]"
+                    className="rounded-md bg-[#2A2E36] px-2 py-0.5 font-mono-code text-xs font-bold text-white"
                   >
                     {idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}.` : ""}
                     {san}
@@ -350,7 +350,7 @@ export default function CoachGamePage() {
               )}
             </div>
 
-            <div className="flex items-center gap-4 text-xs font-semibold text-[#64748B]">
+            <div className="flex items-center gap-4 text-xs font-semibold text-[#9CA3AF]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-3 w-3 rounded-full bg-[#16A34A]" />
                 Best Move
@@ -362,20 +362,20 @@ export default function CoachGamePage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] p-4">
-            <h3 className="font-display text-sm font-bold text-[#0F172A]">
+          <div className="rounded-xl border border-[#22A84E]/40 bg-[#22A84E]/10 p-4">
+            <h3 className="font-display text-sm font-extrabold text-white">
               {language === "bn"
                 ? "ফ্রি গ্যাম্বিট ড্রিল প্র্যাকটিস করুন"
                 : "Practice Free Gambit Drills"}
             </h3>
-            <p className="mt-1 text-xs text-[#334155]">
+            <p className="mt-1 text-xs text-[#CBD5E1]">
               {language === "bn"
                 ? "স্ট্যাফোর্ড গ্যাম্বিট ট্র্যাপটি যতবার খুশি বোর্ডে প্র্যাকটিস করুন।"
                 : "Drill the 8-move Stafford Gambit trap unlimited times for free."}
             </p>
             <Link
               href="/practice/stafford-8-move-mate"
-              className="btn-chess-primary mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl text-xs font-bold"
+              className="btn-chess-primary mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl text-xs font-extrabold"
             >
               <Swords className="h-4 w-4" />
               <span>Practice Stafford Trap (Free)</span>

@@ -290,10 +290,10 @@ export function PdfSalesView({ pdf }: { pdf: PdfPlaybook }) {
 
           {/* Interactive Practice Trial / Included After Purchase */}
           {pdf.linkedDrillSlug && (
-            <div className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] p-4">
+            <div className="rounded-xl border border-[#22A84E]/40 bg-[#22A84E]/10 p-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="flex items-center gap-1.5 text-xs font-bold text-[#15803D]">
+                  <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#4ADE80]">
                     <Swords className="h-4 w-4" />
                     {unlocked
                       ? language === "bn"
@@ -303,7 +303,7 @@ export function PdfSalesView({ pdf }: { pdf: PdfPlaybook }) {
                         ? "কেনার পর ফ্রি বোর্ড প্র্যাকটিস!"
                         : "Includes Interactive Board Practice!"}
                   </p>
-                  <p className="mt-1 text-xs text-[#334155]">
+                  <p className="mt-1 text-xs text-[#CBD5E1]">
                     {unlocked
                       ? language === "bn"
                         ? "পিডিএফ পড়ে সরাসরি বোর্ডে চালগুলো প্র্যাকটিস করুন।"
@@ -317,7 +317,7 @@ export function PdfSalesView({ pdf }: { pdf: PdfPlaybook }) {
 
               <Link
                 href={`/practice/${pdf.linkedDrillSlug}`}
-                className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#15803D] bg-white text-xs font-bold text-[#15803D] hover:bg-[#DCFCE7]"
+                className="btn-chess-dark mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl text-xs font-extrabold text-[#4ADE80]"
               >
                 <Swords className="h-4 w-4" />
                 <span>
@@ -336,14 +336,14 @@ export function PdfSalesView({ pdf }: { pdf: PdfPlaybook }) {
       </div>
 
       {/* Sticky Bottom Purchase Bar */}
-      <div className="fixed inset-x-0 bottom-16 z-30 border-t border-[#E2E8F0] bg-white px-4 py-3 lg:bottom-0">
+      <div className="fixed inset-x-0 bottom-16 z-30 border-t border-[#2B2E35] bg-[#1A1C20]/95 px-4 py-3 backdrop-blur-md md:bottom-0">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
           {unlocked ? (
             <div className="flex w-full gap-2.5">
               <a
                 href={resolvedPdfUrl}
                 download
-                className="btn-chess-primary flex h-12 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-bold"
+                className="btn-chess-primary flex h-12 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-extrabold"
               >
                 <Download className="h-4 w-4" />
                 <span>{language === "bn" ? "PDF ডাউনলোড" : "Download PDF"}</span>
@@ -351,7 +351,7 @@ export function PdfSalesView({ pdf }: { pdf: PdfPlaybook }) {
               <a
                 href={resolvedPgnUrl}
                 download
-                className="flex h-12 items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 text-sm font-bold text-[#0F172A]"
+                className="btn-chess-dark flex h-12 items-center justify-center gap-2 rounded-xl px-4 text-sm font-extrabold"
               >
                 <FileText className="h-4 w-4" />
                 PGN
@@ -361,14 +361,14 @@ export function PdfSalesView({ pdf }: { pdf: PdfPlaybook }) {
             <>
               <div className="shrink-0">
                 <div className="flex items-baseline gap-2">
-                  <span className="font-mono-code text-2xl font-bold text-[#0F172A]">
+                  <span className="font-mono-code text-2xl font-extrabold text-white">
                     ₹{pdf.priceInr}
                   </span>
-                  <span className="font-mono-code text-xs text-[#94A3B8] line-through">
+                  <span className="font-mono-code text-xs text-[#6B7280] line-through">
                     ₹{pdf.originalPriceInr}
                   </span>
                 </div>
-                <span className="inline-block text-[11px] font-bold text-[#15803D]">
+                <span className="inline-block text-[11px] font-bold text-[#4ADE80]">
                   Save{" "}
                   {Math.round(
                     ((pdf.originalPriceInr - pdf.priceInr) /
@@ -381,7 +381,7 @@ export function PdfSalesView({ pdf }: { pdf: PdfPlaybook }) {
               <button
                 type="button"
                 onClick={handlePurchaseClick}
-                className="btn-chess-primary flex h-12 flex-1 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold"
+                className="btn-chess-primary flex h-12 flex-1 items-center justify-center gap-2 rounded-xl px-5 text-sm font-extrabold"
               >
                 <LockOpen className="h-4 w-4" />
                 <span>

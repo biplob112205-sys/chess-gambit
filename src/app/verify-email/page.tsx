@@ -56,14 +56,14 @@ function VerifyEmailInner() {
           <XCircle className="mx-auto h-10 w-10 text-[#DC2626]" />
         )}
 
-        <h1 className="font-display text-xl font-bold text-[#0F172A]">
+        <h1 className="font-display text-xl font-extrabold text-white">
           {status === "success"
             ? "Email Verified!"
             : status === "error"
               ? "Verification Failed"
               : "Verifying Email..."}
         </h1>
-        <p className="text-xs text-[#64748B]">{message}</p>
+        <p className="text-xs text-[#9CA3AF]">{message}</p>
 
         {status === "error" && (
           <Link

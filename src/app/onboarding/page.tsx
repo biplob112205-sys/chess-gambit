@@ -32,10 +32,10 @@ export default function OnboardingPage() {
     <div className="mx-auto max-w-md px-4 py-10">
       <form onSubmit={handleSave} className="chess-panel space-y-5 rounded-2xl p-6">
         <div>
-          <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#15803D]">
+          <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#4ADE80]">
             Final Step
           </span>
-          <h1 className="font-display mt-1 text-2xl font-bold text-[#0F172A]">
+          <h1 className="font-display mt-1 text-2xl font-extrabold text-white">
             {language === "bn"
               ? "আপনার চেস প্রোফাইল সেট করুন"
               : "Personalize Your Chess Profile"}
@@ -43,7 +43,7 @@ export default function OnboardingPage() {
         </div>
 
         <div className="space-y-2">
-          <label className="block text-xs font-bold text-[#475569]">
+          <label className="block text-xs font-bold text-[#CBD5E1]">
             1. {language === "bn" ? "বয়স গ্রুপ" : "Age Group"}
           </label>
           <div className="grid grid-cols-2 gap-2">
@@ -61,8 +61,8 @@ export default function OnboardingPage() {
                 onClick={() => setAgeGroup(val)}
                 className={`rounded-xl border px-3 py-2 text-xs font-bold ${
                   ageGroup === val
-                    ? "border-[#15803D] bg-[#F0FDF4] text-[#15803D]"
-                    : "border-[#E2E8F0] bg-white text-[#0F172A]"
+                    ? "border-[#22A84E] bg-[#22A84E]/20 text-[#4ADE80]"
+                    : "border-[#32363F] bg-[#1F2228] text-[#E5E7EB]"
                 }`}
               >
                 {label}
@@ -72,7 +72,7 @@ export default function OnboardingPage() {
         </div>
 
         <div className="space-y-2">
-          <label className="block text-xs font-bold text-[#475569]">
+          <label className="block text-xs font-bold text-[#CBD5E1]">
             2. {language === "bn" ? "বর্তমান রেটিং" : "Current Skill"}
           </label>
           <div className="space-y-2">
@@ -90,8 +90,8 @@ export default function OnboardingPage() {
                 onClick={() => setSkillLevel(val)}
                 className={`block w-full rounded-xl border px-3.5 py-2.5 text-left text-xs font-bold ${
                   skillLevel === val
-                    ? "border-[#15803D] bg-[#F0FDF4] text-[#15803D]"
-                    : "border-[#E2E8F0] bg-white text-[#0F172A]"
+                    ? "border-[#22A84E] bg-[#22A84E]/20 text-[#4ADE80]"
+                    : "border-[#32363F] bg-[#1F2228] text-[#E5E7EB]"
                 }`}
               >
                 {label}
@@ -101,7 +101,7 @@ export default function OnboardingPage() {
         </div>
 
         <div className="space-y-2">
-          <label className="block text-xs font-bold text-[#475569]">
+          <label className="block text-xs font-bold text-[#CBD5E1]">
             3. {language === "bn" ? "আপনার মূল লক্ষ্য" : "Your Main Goal"}
           </label>
           <div className="grid grid-cols-1 gap-2">
@@ -112,8 +112,8 @@ export default function OnboardingPage() {
                 onClick={() => setGoal(g)}
                 className={`rounded-xl border px-3.5 py-2.5 text-left text-xs font-bold ${
                   goal === g
-                    ? "border-[#15803D] bg-[#F0FDF4] text-[#15803D]"
-                    : "border-[#E2E8F0] bg-white text-[#0F172A]"
+                    ? "border-[#22A84E] bg-[#22A84E]/20 text-[#4ADE80]"
+                    : "border-[#32363F] bg-[#1F2228] text-[#E5E7EB]"
                 }`}
               >
                 {g}

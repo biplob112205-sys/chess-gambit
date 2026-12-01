@@ -54,7 +54,7 @@ export default function RootLayout({
       lang="en"
       className={`${spaceGrotesk.variable} ${plusJakarta.variable} ${hindSiliguri.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen bg-[#FFFFFF] text-[#111827] antialiased">
+      <body className="min-h-screen bg-[#1D1F24] text-[#F8FAFC] antialiased">
         <AcademyProviders>
           <div className="flex min-h-screen">
             <DesktopSidebar />

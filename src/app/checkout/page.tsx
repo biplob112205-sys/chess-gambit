@@ -22,12 +22,12 @@ export default function CheckoutPage() {
   return (
     <div className="mx-auto max-w-md px-4 py-10">
       <div className="chess-panel rounded-2xl p-5 sm:p-6">
-        <h1 className="font-display mb-4 text-xl font-bold text-[#181715]">
+        <h1 className="font-display mb-4 text-xl font-extrabold text-white">
           {language === "bn" ? "UPI চেকআউট" : "UPI Checkout"}
         </h1>
         {!user ? (
           <div className="space-y-3 text-center">
-            <p className="text-xs text-[#4A4741]">
+            <p className="text-xs text-[#9CA3AF]">
               {language === "bn"
                 ? "পেমেন্ট করতে আগে লগইন করুন।"
                 : "Please sign in before completing payment."}

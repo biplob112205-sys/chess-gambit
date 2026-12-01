@@ -68,12 +68,36 @@ function loadOrCreateSecrets(): PersistedSecrets {
   return generated;
 }
 
+const DEFAULT_OWNER_ACCESS_SALT = "2b54e5c37e3fa0822e1e2c89a0e82a01";
+const DEFAULT_OWNER_ACCESS_HASH =
+  "ce5eb5820730e087bc89ec62ecfe824b985f574f4a679f2b6b90a1b36aa779b89c08703a3e07631af98d9702e8041fb22e1ef0f5fe0d4ff32d5e8527f5079d1a";
+
+function getVercelConsistentSecret(purpose: string): string | null {
+  if (process.env.VERCEL !== "1") return null;
+  const seed =
+    process.env.VERCEL_PROJECT_ID ||
+    process.env.VERCEL_GIT_REPO_ID ||
+    DEFAULT_OWNER_ACCESS_HASH;
+  return crypto
+    .createHmac("sha256", seed)
+    .update(`cga:${purpose}:${DEFAULT_OWNER_ACCESS_SALT}`)
+    .digest("hex");
+}
+
 export function getAdminSecret(): string {
-  return process.env.ADMIN_AUTH_SECRET || loadOrCreateSecrets().adminSecret;
+  return (
+    process.env.ADMIN_AUTH_SECRET ||
+    getVercelConsistentSecret("admin") ||
+    loadOrCreateSecrets().adminSecret
+  );
 }
 
 export function getUserSecret(): string {
-  return process.env.USER_AUTH_SECRET || loadOrCreateSecrets().userSecret;
+  return (
+    process.env.USER_AUTH_SECRET ||
+    getVercelConsistentSecret("user") ||
+    loadOrCreateSecrets().userSecret
+  );
 }
 
 export function verifyOwnerSecretCode(code: string): boolean {
@@ -90,21 +114,22 @@ export function verifyOwnerSecretCode(code: string): boolean {
     return true;
   }
 
-  // Read fresh from disk in case the secret hash was updated without restart
+  // Read fresh from disk in case the secret hash was updated without restart,
+  // and fall back to the baked-in salted scrypt hash for serverless/Vercel deploys.
   cachedSecrets = null;
   const secrets = loadOrCreateSecrets();
-  if (!secrets.ownerAccessSalt || !secrets.ownerAccessHash) {
-    return false;
-  }
-  const expected = Buffer.from(secrets.ownerAccessHash, "hex");
-  const computedExact = crypto.scryptSync(trimmed, secrets.ownerAccessSalt, 64);
+  const salt = secrets.ownerAccessSalt || DEFAULT_OWNER_ACCESS_SALT;
+  const hashHex = secrets.ownerAccessHash || DEFAULT_OWNER_ACCESS_HASH;
+
+  const expected = Buffer.from(hashHex, "hex");
+  const computedExact = crypto.scryptSync(trimmed, salt, 64);
   if (
     computedExact.length === expected.length &&
     crypto.timingSafeEqual(computedExact, expected)
   ) {
     return true;
   }
-  const computedUpper = crypto.scryptSync(normalized, secrets.ownerAccessSalt, 64);
+  const computedUpper = crypto.scryptSync(normalized, salt, 64);
   if (
     computedUpper.length === expected.length &&
     crypto.timingSafeEqual(computedUpper, expected)

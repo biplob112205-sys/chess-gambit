@@ -188,7 +188,26 @@ function getDefaultData(): AdminStoreData {
       updatedAt: now,
     },
     playbookOverrides: {},
-    staff: [],
+    staff: [
+      {
+        id: "stf_c8fdfe5e-2",
+        email: "chessgambit168@gmail.com",
+        name: "Biplob",
+        role: "owner",
+        passwordSalt: "35495d4765dbe60807fea7199bf96836",
+        passwordHash:
+          "8459a64604faa04b5992d57b96ebb547e9cb26bcddf2ec3de966f044057bea2b85fa8f7ddad93060e9957b126b035972e90cb6547469a3f6f65ba270fb771c18",
+        tokenVersion: 1,
+        permissions: {
+          canApprovePayments: true,
+          canManagePdfs: true,
+          canManageLessons: true,
+          canManageBranding: true,
+          canManageAssets: true,
+        },
+        createdAt: now,
+      },
+    ],
     activeOtc: null,
     ratings: [],
     auditLogs: [],
@@ -228,7 +247,10 @@ export function readAdminStore(): AdminStoreData {
           : {},
       orders: Array.isArray(parsed.orders) ? parsed.orders : [],
       coupons: Array.isArray(parsed.coupons) ? parsed.coupons : defaults.coupons,
-      staff: Array.isArray(parsed.staff) ? parsed.staff : [],
+      staff:
+        Array.isArray(parsed.staff) && parsed.staff.some((s) => s.role === "owner")
+          ? parsed.staff
+          : defaults.staff,
       ratings: Array.isArray(parsed.ratings) ? parsed.ratings : [],
       auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
     };

@@ -2,11 +2,12 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Lock, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
 
 export default function HiddenOwnerAccessPage() {
   const router = useRouter();
   const [code, setCode] = useState("");
+  const [showCode, setShowCode] = useState(false);
   const [checking, setChecking] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [remainingAttempts, setRemainingAttempts] = useState<number>(5);
@@ -112,17 +113,27 @@ export default function HiddenOwnerAccessPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">
-          <input
-            type="password"
-            required
-            autoFocus
-            disabled={locked || remainingAttempts <= 0}
-            autoComplete="off"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder={locked ? "Locked (0 attempts left)" : "Secret Access Code"}
-            className="h-11 w-full rounded-xl border border-white/10 bg-[#1B1917] px-3.5 font-mono-code text-sm text-white placeholder:text-[#64748B] focus:border-[#81B64C] focus:outline-none disabled:opacity-50"
-          />
+          <div className="relative">
+            <input
+              type={showCode ? "text" : "password"}
+              required
+              autoFocus
+              disabled={locked || remainingAttempts <= 0}
+              autoComplete="off"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder={locked ? "Locked (0 attempts left)" : "Secret Access Code"}
+              className="h-11 w-full rounded-xl border border-white/10 bg-[#1B1917] pl-3.5 pr-10 font-mono-code text-sm text-white placeholder:text-[#64748B] focus:border-[#81B64C] focus:outline-none disabled:opacity-50"
+            />
+            <button
+              type="button"
+              onClick={() => setShowCode((s) => !s)}
+              aria-label={showCode ? "Hide code" : "Show code"}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#989795] hover:text-white"
+            >
+              {showCode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
 
           {error && (
             <div className="rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-3 py-2 text-xs font-semibold text-[#FCA5A5]">

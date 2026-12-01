@@ -193,15 +193,19 @@ export function EditorialBoard({
       onPointerCancel={interactive ? () => setDrag(null) : undefined}
       className={`${
         interactive ? "chess-board-touch-guard" : "touch-pan-y select-none"
-      } relative isolate z-0 aspect-square w-full overflow-hidden rounded-xl border border-[#32363F] bg-cover bg-center shadow-sm`}
+      } relative isolate z-0 mx-auto aspect-square w-full max-w-[560px] shrink-0 overflow-hidden rounded-xl border border-[#32363F] bg-cover bg-center shadow-sm`}
       style={{
         backgroundImage: `url(/chess-assets/boards/${boardSettings.boardTheme}.png)`,
       }}
     >
       <div
-        className={`grid h-full w-full grid-cols-8 grid-rows-8 ${
+        className={`grid h-full w-full ${
           interactive ? "" : "pointer-events-none"
         }`}
+        style={{
+          gridTemplateColumns: "repeat(8, minmax(0, 1fr))",
+          gridTemplateRows: "repeat(8, minmax(0, 1fr))",
+        }}
       >
         {ranks.map((rank, rIdx) =>
           files.map((file, fIdx) => {
@@ -220,7 +224,7 @@ export function EditorialBoard({
                 disabled={!interactive}
                 onPointerDown={(e) => handlePointerDown(e, sq)}
                 aria-label={sq}
-                className={`relative flex items-center justify-center p-0.5 focus:outline-none ${
+                className={`relative flex h-full w-full min-h-0 min-w-0 items-center justify-center overflow-hidden p-0.5 focus:outline-none ${
                   interactive ? "cursor-grab active:cursor-grabbing" : "cursor-default"
                 }`}
               >

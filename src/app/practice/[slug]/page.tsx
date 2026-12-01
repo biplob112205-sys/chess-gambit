@@ -439,8 +439,8 @@ export default function DrillPlayerPage({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         {/* Left: Board + Step-by-Step "How to Start & What If" Banner */}
-        <div className="space-y-3 lg:col-span-7">
-          <div className="rounded-xl border border-[#22A84E]/40 bg-[#25282E] p-3.5 sm:p-4">
+        <div className="min-w-0 space-y-3 lg:col-span-7">
+          <div className="flex min-h-[104px] flex-col justify-center rounded-xl border border-[#22A84E]/40 bg-[#25282E] p-3.5 sm:min-h-[108px] sm:p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="rounded-md bg-[#22A84E]/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#4ADE80]">

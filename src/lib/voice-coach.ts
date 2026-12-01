@@ -23,54 +23,6 @@ export function formatChessTextForSpeech(raw: string): string {
     .trim();
 }
 
-let sharedAudio: HTMLAudioElement | null = null;
-let audioUnlocked = false;
-
-function getSharedAudio(): HTMLAudioElement | null {
-  if (typeof window === "undefined") return null;
-  if (!sharedAudio) {
-    sharedAudio = new Audio();
-    sharedAudio.preload = "auto";
-  }
-  return sharedAudio;
-}
-
-export function unlockCoachAudio(): void {
-  if (audioUnlocked || typeof window === "undefined") return;
-  const audio = getSharedAudio();
-  if (!audio) return;
-  audioUnlocked = true;
-  // Unlock HTMLAudioElement inside a direct user tap so iOS/Android allows later playback
-  const silentWav =
-    "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
-  try {
-    audio.src = silentWav;
-    audio.volume = 0;
-    const p = audio.play();
-    if (p) {
-      p.then(() => {
-        audio.pause();
-        audio.volume = 1;
-      }).catch(() => {
-        audio.volume = 1;
-      });
-    }
-  } catch {
-    audio.volume = 1;
-  }
-}
-
-export function stopCoachSpeech(): void {
-  if (sharedAudio) {
-    try {
-      sharedAudio.pause();
-      sharedAudio.currentTime = 0;
-    } catch {
-      // Ignore audio stop errors
-    }
-  }
-}
-
 export const COACH_VOICE_PRESETS = [
   { id: "en-US-AvaNeural", label: "Ava (Expressive HD)" },
   { id: "en-US-EmmaNeural", label: "Emma (Conversational)" },
@@ -80,6 +32,70 @@ export const COACH_VOICE_PRESETS = [
   { id: "bn-IN-BashkarNeural", label: "Bashkar (বাংলা)" },
   { id: "bn-IN-TanishaaNeural", label: "Tanishaa (বাংলা)" },
 ] as const;
+
+let voiceAudioCtx: AudioContext | null = null;
+let activeSource: AudioBufferSourceNode | null = null;
+let activeHtmlAudio: HTMLAudioElement | null = null;
+let activeRequestId = 0;
+const ttsBufferCache = new Map<string, AudioBuffer>();
+
+function getVoiceAudioContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  if (!voiceAudioCtx) {
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (Ctx) {
+      voiceAudioCtx = new Ctx();
+    }
+  }
+  if (voiceAudioCtx && voiceAudioCtx.state === "suspended") {
+    voiceAudioCtx.resume().catch(() => {});
+  }
+  return voiceAudioCtx;
+}
+
+export function unlockCoachAudio(): void {
+  const ctx = getVoiceAudioContext();
+  if (ctx && ctx.state === "suspended") {
+    ctx.resume().catch(() => {});
+  }
+}
+
+export function stopCoachSpeech(): void {
+  activeRequestId += 1;
+  if (activeSource) {
+    try {
+      activeSource.stop();
+    } catch {
+      // ignore
+    }
+    activeSource = null;
+  }
+  if (activeHtmlAudio) {
+    try {
+      activeHtmlAudio.pause();
+      activeHtmlAudio.currentTime = 0;
+    } catch {
+      // ignore
+    }
+    activeHtmlAudio = null;
+  }
+}
+
+function playBuffer(ctx: AudioContext, buf: AudioBuffer, reqId: number) {
+  if (reqId !== activeRequestId) return;
+  try {
+    const source = ctx.createBufferSource();
+    source.buffer = buf;
+    source.connect(ctx.destination);
+    activeSource = source;
+    source.start(0);
+  } catch {
+    // ignore
+  }
+}
 
 export function speakCoachLine(
   rawText: string,
@@ -92,18 +108,47 @@ export function speakCoachLine(
   const cleanText = formatChessTextForSpeech(rawText);
   if (!cleanText) return;
 
-  const audio = getSharedAudio();
-  if (!audio) return;
+  stopCoachSpeech();
+  const reqId = activeRequestId;
+  const voiceParam = voiceId ? `&voice=${encodeURIComponent(voiceId)}` : "";
+  const url = `/api/tts?text=${encodeURIComponent(cleanText)}&lang=${language}${voiceParam}`;
+  const cacheKey = `${language}:${voiceId || "default"}:${cleanText}`;
 
-  try {
-    audio.pause();
-    const voiceParam = voiceId ? `&voice=${encodeURIComponent(voiceId)}` : "";
-    audio.src = `/api/tts?text=${encodeURIComponent(cleanText)}&lang=${language}${voiceParam}`;
-    // Play synchronously inside user gesture so browser never blocks or falls back to robotic TTS
-    audio.play().catch(() => {
-      // Ignore autoplay restriction if triggered outside user interaction
-    });
-  } catch {
-    // Ignore audio playback errors
+  const ctx = getVoiceAudioContext();
+  const cachedBuf = ttsBufferCache.get(cacheKey);
+  if (ctx && cachedBuf) {
+    if (ctx.state === "suspended") {
+      ctx.resume().then(() => playBuffer(ctx, cachedBuf, reqId)).catch(() => {});
+    } else {
+      playBuffer(ctx, cachedBuf, reqId);
+    }
+    return;
   }
+
+  fetch(url)
+    .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject()))
+    .then(async (arr) => {
+      if (reqId !== activeRequestId) return;
+      if (ctx) {
+        const decoded = await ctx.decodeAudioData(arr.slice(0));
+        ttsBufferCache.set(cacheKey, decoded);
+        if (ctx.state === "suspended") {
+          await ctx.resume().catch(() => {});
+        }
+        playBuffer(ctx, decoded, reqId);
+      } else {
+        const blob = new Blob([arr], { type: "audio/mpeg" });
+        const objUrl = URL.createObjectURL(blob);
+        const audio = new Audio(objUrl);
+        activeHtmlAudio = audio;
+        audio.play().catch(() => {});
+      }
+    })
+    .catch(() => {
+      // Fallback to direct HTMLAudio if decode fails
+      if (reqId !== activeRequestId) return;
+      const audio = new Audio(url);
+      activeHtmlAudio = audio;
+      audio.play().catch(() => {});
+    });
 }

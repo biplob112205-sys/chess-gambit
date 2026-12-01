@@ -187,22 +187,106 @@ export const GAMBIT_TREES: Record<string, GambitTreeDrill> = {
         playerFrom: "f6",
         playerTo: "g4",
         explanation: {
-          en: "Ng4 + Bc5 threatens Nxf2 and Qh4, crushing White's kingside!",
-          bn: "Ng4 ও Bc5 মিলে f2 এবং h4-এ ভয়ঙ্কর আক্রমণ তৈরি করে!",
+          en: "Ng4 + Bc5 threatens Nxf2 and Qh4, putting massive pressure on f2!",
+          bn: "Ng4 ও Bc5 মিলে f2-তে ভয়ঙ্কর চাপ তৈরি করে!",
+        },
+        opponentBranches: [
+          {
+            opponentSan: "O-O",
+            label: { en: "White castles 7. O-O", bn: "সাদা ক্যাসল 7. O-O করলে" },
+            nextNodeId: "s7_qh4",
+          },
+        ],
+      },
+      s7_qh4: {
+        id: "s7_qh4",
+        phase: "sideline",
+        prompt: {
+          en: "Bring the Queen into the attack! Play 7... Qh4 threatening Qxh2#!",
+          bn: "কুইনকে আক্রমণে আনুন! 7... Qh4 খেলে Qxh2# চেকমেটের হুমকি দিন!",
+        },
+        playerFrom: "d8",
+        playerTo: "h4",
+        explanation: {
+          en: "Qh4 threatens Qxh2# and Qxf2+ at the same time — White is in huge trouble!",
+          bn: "Qh4 একসাথে Qxh2# এবং Qxf2+ হুমকি দেয়!",
+        },
+        opponentBranches: [
+          {
+            opponentSan: "h3",
+            label: { en: "White defends 8. h3", bn: "সাদা 8. h3 খেললে" },
+            nextNodeId: "s8_qg3",
+          },
+        ],
+      },
+      s8_qg3: {
+        id: "s8_qg3",
+        phase: "trap",
+        prompt: {
+          en: "Deliver the killer blow: 8... Qg3! Threatening Qh2# and Nxf2!",
+          bn: "ফিনিশিং চাল: 8... Qg3! এখন Qh2# ও Nxf2 থামানো অসম্ভব!",
+        },
+        playerFrom: "h4",
+        playerTo: "g3",
+        explanation: {
+          en: "8... Qg3! Because the f2 pawn is pinned by Bc5, White cannot take the Queen and loses!",
+          bn: "8... Qg3! f2 পন Bc5 দ্বারা পিন করা থাকায় সাদা কুইন কাটতে পারে না এবং হেরে যায়!",
         },
       },
       s6_be2: {
         id: "s6_be2",
         phase: "sideline",
         prompt: {
-          en: "What if White plays 6. Be2? Launch 6... h5 to prepare Ng4!",
-          bn: "যদি সাদা 6. Be2 খেলে? 6... h5 খেলে Ng4-এর রাস্তা পাকা করুন!",
+          en: "What if White plays 6. Be2? Launch 6... h5 to stop Bg4 trades!",
+          bn: "যদি সাদা 6. Be2 খেলে? 6... h5 খেলে আক্রমণের প্রস্তুতি নিন!",
         },
         playerFrom: "h7",
         playerTo: "h5",
         explanation: {
-          en: "6... h5 stops Bg4 exchanges and prepares an unstoppable Ng4 attack.",
-          bn: "6... h5 আপনার নাইটকে g4-এ স্থায়ী আক্রমণ চালাতে সাহায্য করে।",
+          en: "6... h5 prepares Ng4 and keeps your attack alive on the kingside.",
+          bn: "6... h5 আপনার কিংসাইড আক্রমণকে সচল রাখে।",
+        },
+        opponentBranches: [
+          {
+            opponentSan: "O-O",
+            label: { en: "White castles 7. O-O", bn: "সাদা 7. O-O করলে" },
+            nextNodeId: "s7_be2_ng4",
+          },
+        ],
+      },
+      s7_be2_ng4: {
+        id: "s7_be2_ng4",
+        phase: "sideline",
+        prompt: {
+          en: "Jump in with 7... Ng4, attacking f2 and eyeing Qh4!",
+          bn: "7... Ng4 খেলে f2-তে চাপ দিন!",
+        },
+        playerFrom: "f6",
+        playerTo: "g4",
+        explanation: {
+          en: "If White takes Bxg4, hxg4 opens the h-file straight toward White's King!",
+          bn: "সাদা Bxg4 খেললে hxg4 দিয়ে h-ফাইল খুলে চেকমেটের রাস্তা তৈরি হয়!",
+        },
+        opponentBranches: [
+          {
+            opponentSan: "Bxg4",
+            label: { en: "White takes 8. Bxg4", bn: "সাদা 8. Bxg4 নিলে" },
+            nextNodeId: "s8_be2_hxg4",
+          },
+        ],
+      },
+      s8_be2_hxg4: {
+        id: "s8_be2_hxg4",
+        phase: "trap",
+        prompt: {
+          en: "Recapture 8... hxg4! The h-file is wide open for your Queen & Rook!",
+          bn: "8... hxg4 কাটুন! কুইন ও রুকের জন্য h-ফাইল পুরো খুলে গেছে!",
+        },
+        playerFrom: "h5",
+        playerTo: "g4",
+        explanation: {
+          en: "Black's Queen comes to h4/h2 with an unstoppable checkmate attack on the open h-file!",
+          bn: "খোলা h-ফাইলে Qh4 ও Rook-এর আক্রমণে সাদার রাজা আর বাঁচবে না!",
         },
       },
       s6_trap: {
@@ -353,8 +437,29 @@ export const GAMBIT_TREES: Record<string, GambitTreeDrill> = {
         playerFrom: "b8",
         playerTo: "c6",
         explanation: {
-          en: "Nc6 protects d4 and keeps strong central counterplay.",
-          bn: "Nc6 আপনার d4 পনকে শক্তভাবে রক্ষা করে।",
+          en: "Nc6 protects d4 and prepares Bg4 to win back the e5 pawn.",
+          bn: "Nc6 আপনার d4 পনকে রক্ষা করে এবং Bg4-এর জন্য তৈরি হয়।",
+        },
+        opponentBranches: [
+          {
+            opponentSan: "g3",
+            label: { en: "White plays 5. g3", bn: "সাদা 5. g3 খেললে" },
+            nextNodeId: "l5_bg4",
+          },
+        ],
+      },
+      l5_bg4: {
+        id: "l5_bg4",
+        phase: "sideline",
+        prompt: {
+          en: "Pin the f3 Knight with 5... Bg4 and attack e5!",
+          bn: "5... Bg4 খেলে নাইটকে পিন করে e5 পন আক্রমণ করুন!",
+        },
+        playerFrom: "c8",
+        playerTo: "g4",
+        explanation: {
+          en: "Bg4 pins Nf3 to the Queen, letting Black win back e5 with a great game!",
+          bn: "Bg4 নাইটকে কুইনের সাথে পিন করে এবং কালো সহজেই e5 পন ফিরে পায়!",
         },
       },
       l4_e3: {
@@ -708,6 +813,27 @@ export const GAMBIT_TREES: Record<string, GambitTreeDrill> = {
         explanation: {
           en: "5. Bxf7+ wins a pawn and forces Ke7 — safer than Nxf7 against the Traxler!",
           bn: "5. Bxf7+ চেক দিয়ে পন জেতে ও কালোর রাজাকে নিরাপদ হতে দেয় না!",
+        },
+        opponentBranches: [
+          {
+            opponentSan: "Ke7",
+            label: { en: "Black moves 5... Ke7", bn: "কালো 5... Ke7 খেললে" },
+            nextNodeId: "f6_bb3",
+          },
+        ],
+      },
+      f6_bb3: {
+        id: "f6_bb3",
+        phase: "trap",
+        prompt: {
+          en: "Retreat safely with 6. Bb3! You are up a clean pawn and Black lost castling!",
+          bn: "নিরাপদে 6. Bb3-এ ফিরে আসুন! আপনি ১ পন এগিয়ে ও কালোর ক্যাসলিং নষ্ট!",
+        },
+        playerFrom: "f7",
+        playerTo: "b3",
+        explanation: {
+          en: "6. Bb3 keeps your Bishop safe while Black's King is stuck on e7!",
+          bn: "6. Bb3 বিশপকে নিরাপদ রাখে এবং কালোর রাজা e7-এ আটকে থাকে!",
         },
       },
       f5_d5: {

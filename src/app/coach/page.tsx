@@ -239,9 +239,9 @@ export default function CoachGamePage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
         {/* Left/Top: Large Dominant Chessboard + Top Teacher Bar */}
         <div className="min-w-0 space-y-3 lg:col-span-7">
-          {/* Teacher Commentary Banner RIGHT ABOVE BOARD (Fixed min-height prevents board jumping on mobile) */}
+          {/* Teacher Commentary Banner RIGHT ABOVE BOARD (Fixed height prevents board jumping on mobile) */}
           <div
-            className={`flex min-h-[88px] items-center gap-3 rounded-xl border p-3.5 sm:min-h-[96px] sm:p-4 ${
+            className={`flex h-[96px] items-center gap-3 overflow-hidden rounded-xl border p-3.5 sm:h-[104px] sm:p-4 ${
               isBlunder
                 ? "border-[#EF4444]/40 bg-[#7F1D1D]/25"
                 : "border-[#22A84E]/40 bg-[#25282E]"
@@ -258,7 +258,7 @@ export default function CoachGamePage() {
               <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#9CA3AF]">
                 {language === "bn" ? "টিচার বলছেন" : "Chess Teacher"}
               </p>
-              <p className="mt-0.5 text-base font-extrabold leading-snug text-white sm:text-lg">
+              <p className="mt-0.5 line-clamp-2 text-sm font-extrabold leading-snug text-white sm:text-base">
                 {gameOverText || coachMessage[language]}
               </p>
             </div>

@@ -438,9 +438,9 @@ export default function DrillPlayerPage({
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-        {/* Left: Board + Step-by-Step "How to Start & What If" Banner */}
+        {/* Left: Board + Fixed-Height Step Banner (Zero vertical jump on mobile) */}
         <div className="min-w-0 space-y-3 lg:col-span-7">
-          <div className="flex min-h-[104px] flex-col justify-center rounded-xl border border-[#22A84E]/40 bg-[#25282E] p-3.5 sm:min-h-[108px] sm:p-4">
+          <div className="flex h-[124px] flex-col justify-center overflow-hidden rounded-xl border border-[#22A84E]/40 bg-[#25282E] p-3.5 sm:h-[116px] sm:p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="rounded-md bg-[#22A84E]/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#4ADE80]">
@@ -465,7 +465,7 @@ export default function DrillPlayerPage({
               </span>
             </div>
 
-            <p className="mt-2 text-base font-extrabold text-white sm:text-lg">
+            <p className="mt-1.5 line-clamp-3 text-sm font-extrabold leading-snug text-white sm:text-base">
               {trialExpired
                 ? language === "bn"
                   ? "২ মিনিটের ফ্রি ট্রায়াল শেষ! আনলিমিটেড প্র্যাকটিস করতে কিনুন।"

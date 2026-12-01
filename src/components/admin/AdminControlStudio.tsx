@@ -465,21 +465,25 @@ export function AdminControlStudio() {
             )}
             <input
               type="email"
-              required
+              required={!setupComplete || !code.trim()}
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Staff Gmail"
+              placeholder={setupComplete ? "Staff Gmail (or use OTC below)" : "Staff Gmail"}
               className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm"
             />
             <input
               type="password"
-              required
-              minLength={setupComplete ? 6 : 8}
+              required={!setupComplete || !code.trim()}
+              minLength={setupComplete ? (code.trim() ? undefined : 6) : 8}
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={setupComplete ? "Password" : "Strong Password (min 8 chars)"}
+              placeholder={
+                setupComplete
+                  ? "Password (or use OTC below)"
+                  : "Strong Password (min 8 chars)"
+              }
               className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-sm"
             />
             <input
@@ -488,7 +492,7 @@ export function AdminControlStudio() {
               onChange={(e) => setCode(e.target.value)}
               placeholder={
                 setupComplete
-                  ? "Single-Use OTC (optional)"
+                  ? "One-Time Code (OTC)"
                   : "Owner Setup Code"
               }
               className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-white px-3 font-mono-code text-xs"

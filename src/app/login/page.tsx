@@ -48,6 +48,7 @@ export default function LoginPage() {
       const action = setupComplete ? "login_otc" : "first_time_setup";
       const res = await fetch("/api/admin-auth", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action,
@@ -57,11 +58,10 @@ export default function LoginPage() {
           code: adminOtc,
         }),
       });
-      const data = (await res.json()) as { token?: string; error?: string };
-      if (!res.ok || !data.token) {
+      const data = (await res.json()) as { authenticated?: boolean; error?: string };
+      if (!res.ok || !data.authenticated) {
         throw new Error(data.error || "Admin login failed.");
       }
-      window.localStorage.setItem("cga_admin_token_v1", data.token);
       setAdminModalOpen(false);
       router.push("/biplab");
     } catch (err) {
@@ -156,18 +156,18 @@ export default function LoginPage() {
             <form onSubmit={handleAdminSubmit} className="mt-4 space-y-3">
               <input
                 type="email"
-                required
+                required={!setupComplete || !adminOtc.trim()}
                 value={adminEmail}
                 onChange={(e) => setAdminEmail(e.target.value)}
-                placeholder="Staff Gmail"
+                placeholder={setupComplete ? "Staff Gmail (or use OTC below)" : "Staff Gmail"}
                 className="h-10 w-full rounded-xl border border-[#E2E8F0] px-3 text-sm"
               />
               <input
                 type="password"
-                required
+                required={!setupComplete || !adminOtc.trim()}
                 value={adminPassword}
                 onChange={(e) => setAdminPassword(e.target.value)}
-                placeholder="Password"
+                placeholder={setupComplete ? "Password (or use OTC below)" : "Password"}
                 className="h-10 w-full rounded-xl border border-[#E2E8F0] px-3 text-sm"
               />
               <input
@@ -175,7 +175,7 @@ export default function LoginPage() {
                 value={adminOtc}
                 onChange={(e) => setAdminOtc(e.target.value)}
                 placeholder={
-                  setupComplete ? "One-Time Code (optional)" : "Owner Setup Code"
+                  setupComplete ? "One-Time Code (OTC)" : "Owner Setup Code"
                 }
                 className="h-10 w-full rounded-xl border border-[#E2E8F0] px-3 font-mono-code text-xs"
               />

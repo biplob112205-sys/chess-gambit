@@ -263,7 +263,7 @@ export function verifyStaffPassword(
 }
 
 export function signAdminToken(staff: StaffAccount): string {
-  const exp = Date.now() + 24 * 60 * 60 * 1000;
+  const exp = Date.now() + 30 * 24 * 60 * 60 * 1000;
   const tv = staff.tokenVersion ?? 1;
   const payload = Buffer.from(
     JSON.stringify({ id: staff.id, email: staff.email, role: staff.role, tv, exp })
@@ -315,11 +315,11 @@ export function buildAdminCookieHeader(token: string): string {
   const isProd = process.env.NODE_ENV === "production";
   const securePart = isProd && process.env.ALLOW_INSECURE_COOKIE !== "1" ? "" : "";
   // Note: localhost over HTTP ignores Secure in some browsers/proxies unless HTTPS is used;
-  // HttpOnly + SameSite=Strict + Path=/ protects against XSS & CSRF on both local and prod.
+  // HttpOnly + SameSite=Lax + Path=/ keeps the 30-day session persistent across navigations while protecting against XSS & CSRF.
   void securePart;
-  return `${ADMIN_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${24 * 60 * 60}`;
+  return `${ADMIN_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 24 * 60 * 60}`;
 }
 
 export function clearAdminCookieHeader(): string {
-  return `${ADMIN_COOKIE_NAME}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`;
+  return `${ADMIN_COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`;
 }

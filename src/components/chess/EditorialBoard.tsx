@@ -7,6 +7,7 @@ import {
   getLegalTargets,
   squareToPercent,
 } from "@/lib/chess-helpers";
+import { unlockChessSounds } from "@/lib/sound-engine";
 import { useAcademyStore } from "@/lib/store";
 import { unlockCoachAudio } from "@/lib/voice-coach";
 import type { BoardArrowSpec } from "@/types/academy";
@@ -105,6 +106,7 @@ export function EditorialBoard({
     sq: string
   ) => {
     if (!interactive || !onMove) return;
+    unlockChessSounds(boardSettings.soundTheme);
     unlockCoachAudio();
 
     // If user already selected a piece and tapped a legal target square, execute tap-to-move

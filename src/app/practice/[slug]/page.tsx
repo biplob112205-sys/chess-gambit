@@ -162,6 +162,9 @@ export default function DrillPlayerPage({
         setSolved(true);
         recordDrillAttempt(drill.slug, !mistakeMade);
         triggerPostMatchRatingPrompt();
+        setTimeout(() => {
+          playChessSound("end", boardSettings.soundTheme, boardSettings.soundEnabled);
+        }, 250);
         const doneMsg =
           language === "bn"
             ? "অসাধারণ! ড্রিল সম্পন্ন হয়েছে।"

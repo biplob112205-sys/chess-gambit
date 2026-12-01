@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --bg-page: #1D1F24;
-  --bg-card: #25282E;
-  --border-hairline: #32363F;
-  --ink-primary: #F8FAFC;
-  --ink-muted: #9CA3AF;
-  --accent-green: #22A84E;
+  --bg-page: #302E2B;
+  --bg-card: #262421;
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --ink-primary: #FFFFFF;
+  --ink-muted: #989795;
+  --accent-green: #81B64C;
   --accent-amber: #F59E0B;
 }
 
@@ -24,19 +24,20 @@
     color: var(--ink-primary);
     overflow-x: clip;
     font-size: 16px;
-    font-family: var(--font-jakarta), var(--font-siliguri), system-ui, -apple-system, sans-serif;
+    font-family: var(--font-inter), var(--font-siliguri), system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   ::selection {
-    background-color: #0F0F0F;
+    background-color: #81B64C;
     color: #FFFFFF;
   }
 }
 
 .font-display {
-  font-family: var(--font-space), var(--font-siliguri), system-ui, sans-serif;
+  font-family: var(--font-montserrat), var(--font-siliguri), system-ui, sans-serif;
+  letter-spacing: -0.02em;
 }
 
 .font-mono-code {
@@ -70,14 +71,16 @@
 }
 
 .btn-chess-primary {
-  background-color: #22A84E;
-  border-bottom: 4px solid #157A36;
+  background-color: #81B64C;
+  border-bottom: 4px solid #5D9948;
   color: #FFFFFF;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
   transition: background-color 0.15s ease, transform 0.08s ease;
 }
 
 .btn-chess-primary:hover {
-  background-color: #27BE59;
+  background-color: #95C75E;
 }
 
 .btn-chess-primary:active {
@@ -86,14 +89,16 @@
 }
 
 .btn-chess-3d {
-  background-color: #22A84E;
-  border-bottom: 4px solid #157A36;
+  background-color: #81B64C;
+  border-bottom: 4px solid #5D9948;
   color: #FFFFFF;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
   transition: background-color 0.15s ease, transform 0.08s ease;
 }
 
 .btn-chess-3d:hover {
-  background-color: #27BE59;
+  background-color: #95C75E;
 }
 
 .btn-chess-3d:active {
@@ -102,14 +107,14 @@
 }
 
 .btn-chess-dark {
-  background-color: #31353E;
-  border-bottom: 3px solid #21242B;
+  background-color: #3D3B38;
+  border-bottom: 3px solid #262421;
   color: #F3F4F6;
   transition: background-color 0.15s ease, transform 0.08s ease;
 }
 
 .btn-chess-dark:hover {
-  background-color: #3B404B;
+  background-color: #4A4845;
 }
 
 .btn-chess-dark:active {

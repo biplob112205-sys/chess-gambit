@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import {
   Hind_Siliguri,
+  Inter,
   JetBrains_Mono,
-  Plus_Jakarta_Sans,
-  Space_Grotesk,
+  Montserrat,
 } from "next/font/google";
 import { DesktopSidebar } from "@/components/layout/DesktopSidebar";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
@@ -14,15 +14,15 @@ import { ToastBanner } from "@/components/layout/ToastBanner";
 import { AcademyProviders } from "@/lib/store";
 import "./globals.css";
 
-const spaceGrotesk = Space_Grotesk({
+const montserrat = Montserrat({
   subsets: ["latin"],
-  variable: "--font-space",
-  weight: ["500", "600", "700"],
+  variable: "--font-montserrat",
+  weight: ["600", "700", "800", "900"],
 });
 
-const plusJakarta = Plus_Jakarta_Sans({
+const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-jakarta",
+  variable: "--font-inter",
   weight: ["400", "500", "600", "700"],
 });
 
@@ -52,9 +52,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${plusJakarta.variable} ${hindSiliguri.variable} ${jetbrainsMono.variable}`}
+      className={`${montserrat.variable} ${inter.variable} ${hindSiliguri.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen bg-[#1D1F24] text-[#F8FAFC] antialiased">
+      <body className="min-h-screen bg-[#302E2B] text-[#FFFFFF] antialiased">
         <AcademyProviders>
           <div className="flex min-h-screen">
             <DesktopSidebar />

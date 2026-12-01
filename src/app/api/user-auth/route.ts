@@ -5,11 +5,26 @@ import path from "path";
 import nodemailer from "nodemailer";
 import { NextResponse } from "next/server";
 import {
+  checkRateLimit,
+  clearRateLimit,
+  getClientIp,
+  recordRateLimitHit,
+  verifySameOrigin,
+} from "@/lib/security";
+import {
   signEmailVerifyToken,
   signUserToken,
   verifyEmailVerifyToken,
   verifyUserToken,
 } from "@/lib/user-token";
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
 
 export const dynamic = "force-dynamic";
 
@@ -149,7 +164,7 @@ async function dispatchVerificationEmail(
           from: process.env.EMAIL_FROM || "Chess Gambit <onboarding@resend.dev>",
           to: [email],
           subject: "Verify your Chess Gambit account",
-          html: `<p>Hi ${name},</p><p>Click below to verify your Gmail and finish creating your Chess Gambit account:</p><p><a href="${verificationUrl}">Verify My Email</a></p>`,
+          html: `<p>Hi ${escapeHtml(name)},</p><p>Click below to verify your Gmail and finish creating your Chess Gambit account:</p><p><a href="${verificationUrl}">Verify My Email</a></p>`,
         }),
       });
       if (res.ok) {
@@ -163,6 +178,20 @@ async function dispatchVerificationEmail(
 }
 
 export async function POST(req: Request) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 });
+  }
+
+  const ip = getClientIp(req);
+  const authRlKey = `user_auth:${ip}`;
+  const rl = checkRateLimit(authRlKey, 20, 15 * 60 * 1000, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Too many requests. Try again in ${rl.retryAfterSec}s.` },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   try {
     const body = (await req.json()) as Record<string, unknown>;
     const action = String(body.action || "");
@@ -273,8 +302,10 @@ export async function POST(req: Request) {
       }
       const match = users.find((u) => u.email.toLowerCase() === email);
       if (!match || !verifyPassword(password, match.passwordSalt, match.passwordHash)) {
+        recordRateLimitHit(authRlKey, 20, 15 * 60 * 1000, 15 * 60 * 1000);
         return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
       }
+      clearRateLimit(authRlKey);
       if (!match.emailVerified) {
         const vToken = signEmailVerifyToken(match.id, match.email);
         const delivery = await dispatchVerificationEmail(

@@ -90,19 +90,19 @@ export default function StorefrontPage() {
   const streakCount = Math.max(1, practiceStreak);
 
   return (
-    <div className="min-h-screen bg-[#1D1F24] text-white">
+    <div className="min-h-screen bg-[#302E2B] text-white">
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-6">
         {/* Top Player Profile + Streak Header (Zero overlap on 360px-390px mobile) */}
         <div className="flex items-center justify-between gap-2">
           <Link
             href={user ? "/account" : "/login"}
-            className="flex min-w-0 flex-1 items-center gap-2 rounded-xl py-1 pr-1 transition hover:opacity-90"
+            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl py-1 pr-1 transition hover:opacity-90"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2E323B] text-sm font-extrabold text-[#22A84E]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#262421] text-sm font-extrabold text-[#81B64C] ring-1 ring-white/10">
               {user ? (
                 user.name.charAt(0).toUpperCase()
               ) : (
-                <User className="h-4 w-4 text-[#9CA3AF]" />
+                <User className="h-4 w-4 text-[#989795]" />
               )}
             </div>
             <span className="font-display truncate text-sm font-extrabold text-white sm:text-xl">
@@ -112,13 +112,13 @@ export default function StorefrontPage() {
                   ? "গেস্ট প্লেয়ার"
                   : "Guest Player"}
             </span>
-            <span className="shrink-0 rounded-md bg-[#2A2E36] px-1.5 py-0.5 text-[11px] font-bold text-[#CBD5E1]">
+            <span className="shrink-0 rounded-md bg-[#262421] px-1.5 py-0.5 text-[11px] font-bold text-[#E5E5E3]">
               🇮🇳
             </span>
           </Link>
 
-          <div className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#32363F] bg-[#25282E] px-2.5 py-1.5 text-xs font-extrabold text-white sm:px-3.5 sm:py-2 sm:text-sm">
-            <Flame className="h-4 w-4 text-[#F59E0B]" />
+          <div className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-[#262421] px-2.5 py-1.5 text-xs font-extrabold text-white shadow-sm sm:px-3.5 sm:py-2 sm:text-sm">
+            <span className="text-sm leading-none" aria-hidden="true">🔥</span>
             <span className="sm:hidden">{streakCount}d</span>
             <span className="hidden sm:inline">
               {streakCount} {language === "bn" ? "দিনের স্ট্রিক" : "Day Streak"}
@@ -126,19 +126,24 @@ export default function StorefrontPage() {
           </div>
         </div>
 
-        {/* Clear Value Strip: Why you're here & how to buy ₹49 Gambit PDFs */}
-        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#22A84E]/40 bg-[#22A84E]/10 px-4 py-3.5 sm:flex-row sm:items-center">
-          <div>
-            <p className="text-sm font-extrabold text-white sm:text-base">
-              {language === "bn"
-                ? "রিয়েল থেকে এসেছেন? ₹৪৯-এ স্টেপ-বাই-স্টেপ গ্যাম্বিট PDF কিনুন ও ফ্রি ড্রিল করুন"
-                : "Get ₹49 Step-by-Step Visual Gambit PDFs — Instant UPI Unlock + Free Board Drills"}
-            </p>
-            <p className="mt-0.5 text-xs text-[#CBD5E1]">
-              {language === "bn"
-                ? "প্রতিটি PDF-এর সাথে পাচ্ছেন অ্যারো ডায়াগ্রাম, PGN এবং আনলিমিটেড প্র্যাকটিস ড্রিল।"
-                : "Every playbook includes arrow diagrams, PGN files, and unlimited interactive drills."}
-            </p>
+        {/* Chess.com-style Diamond Promo Banner */}
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#38BDF8]/25 bg-gradient-to-r from-[#18273F] via-[#1B2B44] to-[#132033] px-4 py-3.5 shadow-lg sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#00A3FF]/15 text-xl">
+              💎
+            </div>
+            <div>
+              <p className="font-display text-sm font-extrabold text-white sm:text-base">
+                {language === "bn"
+                  ? "₹৪৯-এ স্টেপ-বাই-স্টেপ গ্যাম্বিট PDF কিনুন ও ফ্রি ড্রিল করুন"
+                  : "Unlock ₹49 Step-by-Step Gambit PDFs + Unlimited Drills"}
+              </p>
+              <p className="mt-0.5 text-xs text-[#CBD5E1]">
+                {language === "bn"
+                  ? "প্রতিটি PDF-এর সাথে অ্যারো ডায়াগ্রাম, PGN ও লাইভ ২-ধাপের ড্রিল।"
+                  : "Arrow diagrams, PGN files, and interactive 2-phase win conversion."}
+              </p>
+            </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <Link
@@ -149,7 +154,7 @@ export default function StorefrontPage() {
             </Link>
             <Link
               href="/pdf"
-              className="btn-chess-3d inline-flex h-10 items-center rounded-xl px-4 text-xs font-extrabold"
+              className="inline-flex h-10 items-center rounded-xl border-b-4 border-[#0284C7] bg-[#0EA5E9] px-4 text-xs font-extrabold text-white shadow-md transition hover:bg-[#38BDF8]"
             >
               {language === "bn" ? "₹৪৯ PDF কিনুন" : "Buy ₹49 PDFs"}
             </Link>
@@ -157,12 +162,12 @@ export default function StorefrontPage() {
         </div>
 
         {/* 4-Column Chess.com-Inspired Gambit Hub Card */}
-        <div className="grid grid-cols-1 gap-4 rounded-2xl border border-[#2F333B] bg-[#25282E] p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 rounded-2xl border border-white/10 bg-[#262421] p-4 shadow-[0_12px_32px_rgba(0,0,0,0.35)] sm:grid-cols-2 lg:grid-cols-4">
           {/* Column 1: Big Bold Action Panel */}
           <div className="flex flex-col justify-between space-y-3">
             <div className="space-y-3">
               <h2 className="font-display text-lg font-extrabold text-white">
-                {language === "bn" ? "দ্রুত গ্যাম্বিট ড্রিল" : "Quick Gambit"}
+                {language === "bn" ? "দ্রুত গ্যাম্বিট ড্রিল" : "Play Gambits"}
               </h2>
 
               {/* 3 Gambit Selector Pills with FREE / ₹49 price indicator */}
@@ -176,14 +181,14 @@ export default function StorefrontPage() {
                       onClick={() => setSelectedGambit(g.slug)}
                       className={`flex flex-col items-center rounded-xl border px-1.5 py-2 text-xs font-extrabold transition ${
                         active
-                          ? "border-[#22A84E] bg-[#31353E] text-white"
-                          : "border-[#32363F] bg-[#2A2E36] text-[#9CA3AF] hover:text-white"
+                          ? "border-[#81B64C] bg-[#3D3B38] text-white"
+                          : "border-white/10 bg-[#211F1C] text-[#989795] hover:text-white"
                       }`}
                     >
                       <span>{g.label}</span>
                       <span
                         className={`mt-0.5 text-[10px] font-extrabold ${
-                          g.isFree ? "text-[#4ADE80]" : "text-[#FBBF24]"
+                          g.isFree ? "text-[#95C75E]" : "text-[#FBBF24]"
                         }`}
                       >
                         {g.priceLabel}
@@ -209,35 +214,35 @@ export default function StorefrontPage() {
                 href="/practice"
                 className="btn-chess-dark flex h-11 items-center justify-center gap-2.5 rounded-xl px-3 text-[14px] font-bold"
               >
-                <Swords className="h-4 w-4 text-[#22A84E]" />
+                <span aria-hidden="true">⚔️</span>
                 <span>{language === "bn" ? "গ্যাম্বিট ড্রিলস" : "Play Gambits"}</span>
               </Link>
               <Link
                 href="/coach"
                 className="btn-chess-dark flex h-11 items-center justify-center gap-2.5 rounded-xl px-3 text-[14px] font-bold"
               >
-                <GraduationCap className="h-4 w-4 text-[#38BDF8]" />
-                <span>{language === "bn" ? "প্লে কোচ" : "Play Teacher"}</span>
+                <span aria-hidden="true">👨‍🏫</span>
+                <span>{language === "bn" ? "প্লে কোচ" : "Play Coach"}</span>
               </Link>
               <Link
                 href="/pdf"
                 className="btn-chess-dark flex h-11 items-center justify-center gap-2.5 rounded-xl px-3 text-[14px] font-bold"
               >
-                <BookOpen className="h-4 w-4 text-[#F59E0B]" />
+                <span aria-hidden="true">📘</span>
                 <span>{language === "bn" ? "₹৪৯ গ্যাম্বিট PDF" : "₹49 Playbooks"}</span>
               </Link>
               <Link
                 href="/library"
                 className="btn-chess-dark flex h-11 items-center justify-center gap-2.5 rounded-xl px-3 text-[14px] font-bold"
               >
-                <FolderDown className="h-4 w-4 text-[#A78BFA]" />
+                <span aria-hidden="true">📦</span>
                 <span>{language === "bn" ? "আমার লাইব্রেরি" : "My Library"}</span>
               </Link>
             </div>
           </div>
 
           {/* Column 2: Solve Drill Card */}
-          <div className="flex flex-col justify-between rounded-xl bg-[#1F2228] p-3">
+          <div className="flex flex-col justify-between rounded-xl bg-[#211F1C] p-3">
             <div className="overflow-hidden rounded-lg">
               <EditorialBoard
                 id="hub-stafford-drill"
@@ -280,7 +285,7 @@ export default function StorefrontPage() {
           </div>
 
           {/* Column 3: Lesson / Lasker Trap Card */}
-          <div className="flex flex-col justify-between rounded-xl bg-[#1F2228] p-3">
+          <div className="flex flex-col justify-between rounded-xl bg-[#211F1C] p-3">
             <div className="overflow-hidden rounded-lg">
               <EditorialBoard
                 id="hub-lasker-lesson"
@@ -311,7 +316,7 @@ export default function StorefrontPage() {
           </div>
 
           {/* Column 4: Play With Coach Card */}
-          <div className="flex flex-col justify-between rounded-xl bg-[#1F2228] p-3">
+          <div className="flex flex-col justify-between rounded-xl bg-[#211F1C] p-3">
             <div className="overflow-hidden rounded-lg">
               <EditorialBoard
                 id="hub-coach-match"
@@ -367,8 +372,8 @@ export default function StorefrontPage() {
                   onClick={() => setActiveCategory(cat)}
                   className={`shrink-0 rounded-xl px-4 py-2 text-xs font-extrabold transition-colors ${
                     active
-                      ? "bg-[#22A84E] text-white"
-                      : "border border-[#32363F] bg-[#25282E] text-[#CBD5E1] hover:border-[#22A84E] hover:text-white"
+                      ? "bg-[#81B64C] text-white"
+                      : "border border-white/10 bg-[#262421] text-[#C6C5C3] hover:border-[#81B64C] hover:text-white"
                   }`}
                 >
                   {cat}
@@ -386,11 +391,11 @@ export default function StorefrontPage() {
               return (
                 <div
                   key={pdf.id}
-                  className="flex flex-col justify-between rounded-2xl border border-[#2F333B] bg-[#25282E] p-4"
+                  className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#262421] p-4 shadow-md"
                 >
                   <div>
                     <div className="mb-3 flex items-center justify-between gap-2">
-                      <span className="rounded-lg border border-[#363B45] bg-[#1F2228] px-2.5 py-1 text-[11px] font-bold text-[#E5E7EB]">
+                      <span className="rounded-lg border border-white/10 bg-[#211F1C] px-2.5 py-1 text-[11px] font-bold text-[#E5E5E3]">
                         {pdf.category}
                       </span>
                       <span

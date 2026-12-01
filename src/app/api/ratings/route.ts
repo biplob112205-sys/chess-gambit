@@ -6,7 +6,12 @@ import {
   readAdminStore,
   writeAdminStore,
 } from "@/lib/orders-server";
-import { getClientIp, verifySameOrigin } from "@/lib/security";
+import {
+  checkRateLimit,
+  getClientIp,
+  recordRateLimitHit,
+  verifySameOrigin,
+} from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +25,20 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 });
+  }
+  const ip = getClientIp(req);
+  const rlKey = `ratings_post:${ip}`;
+  const rl = checkRateLimit(rlKey, 10, 15 * 60 * 1000, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many rating submissions. Please wait." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+  recordRateLimitHit(rlKey, 10, 15 * 60 * 1000, 15 * 60 * 1000);
+
   try {
     const body = (await req.json()) as {
       rating?: number;
@@ -35,9 +54,12 @@ export async function POST(req: Request) {
       id: `rat_${crypto.randomUUID().slice(0, 8)}`,
       rating,
       comment: String(body.comment || "").slice(0, 500),
-      page: String(body.page || "/"),
+      page: String(body.page || "/").slice(0, 120),
       createdAt: new Date().toISOString(),
     });
+    if (store.ratings.length > 500) {
+      store.ratings = store.ratings.slice(0, 500);
+    }
     writeAdminStore(store);
     return NextResponse.json({ ok: true });
   } catch {

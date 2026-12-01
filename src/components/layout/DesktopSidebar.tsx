@@ -42,22 +42,22 @@ export function DesktopSidebar() {
   return (
     <aside
       onMouseLeave={() => setActiveFlyout(null)}
-      className="hidden md:sticky md:top-0 md:z-40 md:flex md:h-screen md:w-48 md:shrink-0 md:flex-col md:justify-between md:border-r md:border-[#2B2E35] md:bg-[#1A1C20] md:px-3 md:py-4 md:text-[#E5E7EB]"
+      className="hidden md:sticky md:top-0 md:z-40 md:flex md:h-screen md:w-48 md:shrink-0 md:flex-col md:justify-between md:border-r md:border-[#34322E] md:bg-[#262421] md:px-3 md:py-4 md:text-[#E5E5E3]"
     >
       <div className="space-y-3">
         {/* Top Brand Logo */}
         <Link
           href="/"
-          className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition hover:bg-[#25282E]"
+          className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition hover:bg-[#34322E]"
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#22A84E]">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#81B64C] shadow-sm">
             <img
               src={`/chess-assets/pieces/${boardSettings.pieceSet}/wn.png`}
               alt="Chess Gambit"
               className="h-5 w-5 object-contain"
             />
           </div>
-          <span className="font-display truncate text-[16px] font-extrabold tracking-tight text-white">
+          <span className="font-display truncate text-[16px] font-black tracking-tight text-white">
             Chess Gambit
           </span>
         </Link>
@@ -74,16 +74,16 @@ export function DesktopSidebar() {
               onClick={() => setActiveFlyout(null)}
               className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-bold transition-colors ${
                 pathname === "/" || activeFlyout === "gambits"
-                  ? "bg-[#282C34] text-white"
-                  : "text-[#C4C9D4] hover:bg-[#23262D] hover:text-white"
+                  ? "bg-[#34322E] text-white"
+                  : "text-[#C6C5C3] hover:bg-[#2E2C29] hover:text-white"
               }`}
             >
-              <Crown className="h-5 w-5 shrink-0 text-[#22A84E]" />
+              <span className="text-lg leading-none" aria-hidden="true">♟️</span>
               <span>{language === "bn" ? "গ্যাম্বিটস" : "Gambits"}</span>
             </Link>
 
             {activeFlyout === "gambits" && (
-              <div className="absolute left-full top-0 z-50 ml-1 w-56 rounded-xl border border-[#2F333B] bg-[#16181C] p-2 shadow-2xl">
+              <div className="absolute left-full top-0 z-50 ml-1 w-56 rounded-xl border border-[#3C3A36] bg-[#1F1D1A] p-2 shadow-2xl">
                 <Link
                   href="/"
                   onClick={() => setActiveFlyout(null)}
@@ -130,16 +130,16 @@ export function DesktopSidebar() {
               onClick={() => setActiveFlyout(null)}
               className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-bold transition-colors ${
                 pathname.startsWith("/practice") || activeFlyout === "drills"
-                  ? "bg-[#282C34] text-white"
-                  : "text-[#C4C9D4] hover:bg-[#23262D] hover:text-white"
+                  ? "bg-[#34322E] text-white"
+                  : "text-[#C6C5C3] hover:bg-[#2E2C29] hover:text-white"
               }`}
             >
-              <Swords className="h-5 w-5 shrink-0 text-[#F59E0B]" />
+              <span className="text-lg leading-none" aria-hidden="true">🧩</span>
               <span>{language === "bn" ? "ড্রিলস" : "Drills"}</span>
             </Link>
 
             {activeFlyout === "drills" && (
-              <div className="absolute left-full top-0 z-50 ml-1 w-56 rounded-xl border border-[#2F333B] bg-[#16181C] p-2 shadow-2xl">
+              <div className="absolute left-full top-0 z-50 ml-1 w-56 rounded-xl border border-[#3C3A36] bg-[#1F1D1A] p-2 shadow-2xl">
                 <Link
                   href="/practice"
                   onClick={() => setActiveFlyout(null)}
@@ -178,11 +178,11 @@ export function DesktopSidebar() {
               onClick={() => setActiveFlyout(null)}
               className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-bold transition-colors ${
                 pathname.startsWith("/coach") || activeFlyout === "coach"
-                  ? "bg-[#282C34] text-white"
-                  : "text-[#C4C9D4] hover:bg-[#23262D] hover:text-white"
+                  ? "bg-[#34322E] text-white"
+                  : "text-[#C6C5C3] hover:bg-[#2E2C29] hover:text-white"
               }`}
             >
-              <GraduationCap className="h-5 w-5 shrink-0 text-[#38BDF8]" />
+              <span className="text-lg leading-none" aria-hidden="true">🎓</span>
               <span>{language === "bn" ? "প্লে কোচ" : "Play Coach"}</span>
             </Link>
 
@@ -218,16 +218,16 @@ export function DesktopSidebar() {
               onClick={() => setActiveFlyout(null)}
               className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-bold transition-colors ${
                 pathname.startsWith("/pdf") || activeFlyout === "pdfs"
-                  ? "bg-[#282C34] text-white"
-                  : "text-[#C4C9D4] hover:bg-[#23262D] hover:text-white"
+                  ? "bg-[#34322E] text-white"
+                  : "text-[#C6C5C3] hover:bg-[#2E2C29] hover:text-white"
               }`}
             >
-              <BookOpen className="h-5 w-5 shrink-0 text-[#A78BFA]" />
+              <span className="text-lg leading-none" aria-hidden="true">📘</span>
               <span>{language === "bn" ? "PDF কিনুন" : "Buy PDFs"}</span>
             </Link>
 
             {activeFlyout === "pdfs" && (
-              <div className="absolute left-full top-0 z-50 ml-1 w-56 rounded-xl border border-[#2F333B] bg-[#16181C] p-2 shadow-2xl">
+              <div className="absolute left-full top-0 z-50 ml-1 w-56 rounded-xl border border-[#3C3A36] bg-[#1F1D1A] p-2 shadow-2xl">
                 <Link
                   href="/pdf"
                   onClick={() => setActiveFlyout(null)}
@@ -268,16 +268,16 @@ export function DesktopSidebar() {
               }
               className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-bold transition-colors ${
                 activeFlyout === "more"
-                  ? "bg-[#282C34] text-white"
-                  : "text-[#C4C9D4] hover:bg-[#23262D] hover:text-white"
+                  ? "bg-[#34322E] text-white"
+                  : "text-[#C6C5C3] hover:bg-[#2E2C29] hover:text-white"
               }`}
             >
-              <ChevronDown className="h-5 w-5 shrink-0 text-[#9CA3AF]" />
+              <ChevronDown className="h-5 w-5 shrink-0 text-[#989795]" />
               <span>{language === "bn" ? "আরও" : "More"}</span>
             </button>
 
             {activeFlyout === "more" && (
-              <div className="absolute left-full top-0 z-50 ml-1 w-56 rounded-xl border border-[#2F333B] bg-[#16181C] p-2 shadow-2xl">
+              <div className="absolute left-full top-0 z-50 ml-1 w-56 rounded-xl border border-[#3C3A36] bg-[#1F1D1A] p-2 shadow-2xl">
                 <Link
                   href="/library"
                   onClick={() => setActiveFlyout(null)}

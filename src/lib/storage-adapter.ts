@@ -6,8 +6,8 @@ import type {
 } from "@/types/academy";
 
 export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
-  boardTheme: "walnut",
-  pieceSet: "neo_wood",
+  boardTheme: "green",
+  pieceSet: "neo",
   soundTheme: "beat",
   soundEnabled: true,
   showCoordinates: true,

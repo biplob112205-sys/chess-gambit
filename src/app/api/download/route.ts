@@ -2,7 +2,8 @@ import fs from "fs";
 import path from "path";
 import { NextResponse } from "next/server";
 import { readAdminStore } from "@/lib/orders-server";
-import { verifyUserToken } from "@/lib/user-token";
+import { parseCookie } from "@/lib/security";
+import { USER_COOKIE_NAME, verifyUserToken } from "@/lib/user-token";
 
 export const dynamic = "force-dynamic";
 
@@ -49,7 +50,8 @@ export async function GET(req: Request) {
     ? authHeader.slice(7).trim()
     : "";
   const queryToken = url.searchParams.get("token") || "";
-  const verifiedUserId = verifyUserToken(bearerToken || queryToken);
+  const cookieToken = parseCookie(req, USER_COOKIE_NAME);
+  const verifiedUserId = verifyUserToken(bearerToken || queryToken || cookieToken);
 
   if (!verifiedUserId) {
     return NextResponse.json(

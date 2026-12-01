@@ -1,6 +1,16 @@
 import crypto from "crypto";
 import { getUserSecret } from "@/lib/security";
 
+export const USER_COOKIE_NAME = "cga_user_session";
+
+export function buildUserCookieHeader(token: string): string {
+  return `${USER_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 24 * 60 * 60}`;
+}
+
+export function clearUserCookieHeader(): string {
+  return `${USER_COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`;
+}
+
 export function signUserToken(userId: string): string {
   const secret = getUserSecret();
   const exp = Date.now() + 30 * 24 * 60 * 60 * 1000;

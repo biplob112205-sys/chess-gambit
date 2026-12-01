@@ -8,12 +8,16 @@ import {
   checkRateLimit,
   clearRateLimit,
   getClientIp,
+  parseCookie,
   recordRateLimitHit,
   verifySameOrigin,
 } from "@/lib/security";
 import {
+  buildUserCookieHeader,
+  clearUserCookieHeader,
   signEmailVerifyToken,
   signUserToken,
+  USER_COOKIE_NAME,
   verifyEmailVerifyToken,
   verifyUserToken,
 } from "@/lib/user-token";
@@ -177,6 +181,39 @@ async function dispatchVerificationEmail(
   return { verificationUrl, emailSent: false };
 }
 
+function authSuccessResponse(user: StoredUser) {
+  const token = signUserToken(user.id);
+  const res = NextResponse.json({
+    user: toPublicUser(user),
+    token,
+  });
+  res.headers.set("Set-Cookie", buildUserCookieHeader(token));
+  return res;
+}
+
+export async function GET(req: Request) {
+  const auth = req.headers.get("authorization") || "";
+  const bearer = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  const cookieToken = parseCookie(req, USER_COOKIE_NAME);
+  const uid = verifyUserToken(bearer || cookieToken);
+  if (!uid) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const users = readUsers();
+  const user = users.find((u) => u.id === uid);
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const freshToken = signUserToken(user.id);
+  const res = NextResponse.json({
+    authenticated: true,
+    user: toPublicUser(user),
+    token: freshToken,
+  });
+  res.headers.set("Set-Cookie", buildUserCookieHeader(freshToken));
+  return res;
+}
+
 export async function POST(req: Request) {
   if (!verifySameOrigin(req)) {
     return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 });
@@ -285,10 +322,7 @@ export async function POST(req: Request) {
       }
       user.emailVerified = true;
       writeUsers(users);
-      return NextResponse.json({
-        user: toPublicUser(user),
-        token: signUserToken(user.id),
-      });
+      return authSuccessResponse(user);
     }
 
     if (action === "signin_email") {
@@ -324,10 +358,7 @@ export async function POST(req: Request) {
           { status: 403 }
         );
       }
-      return NextResponse.json({
-        user: toPublicUser(match),
-        token: signUserToken(match.id),
-      });
+      return authSuccessResponse(match);
     }
 
     if (action === "signup_phone") {
@@ -369,10 +400,7 @@ export async function POST(req: Request) {
       };
       users.push(newUser);
       writeUsers(users);
-      return NextResponse.json({
-        user: toPublicUser(newUser),
-        token: signUserToken(newUser.id),
-      });
+      return authSuccessResponse(newUser);
     }
 
     if (action === "signin_phone") {
@@ -382,10 +410,7 @@ export async function POST(req: Request) {
       if (!match || !verifyPassword(password, match.passwordSalt, match.passwordHash)) {
         return NextResponse.json({ error: "Invalid phone or password." }, { status: 401 });
       }
-      return NextResponse.json({
-        user: toPublicUser(match),
-        token: signUserToken(match.id),
-      });
+      return authSuccessResponse(match);
     }
 
     if (action === "google_oauth") {
@@ -426,10 +451,7 @@ export async function POST(req: Request) {
             verificationUrl: delivery.verificationUrl,
           });
         }
-        return NextResponse.json({
-          user: toPublicUser(existing),
-          token: signUserToken(existing.id),
-        });
+        return authSuccessResponse(existing);
       }
 
       const { salt, hash } = hashPassword(password);
@@ -466,6 +488,12 @@ export async function POST(req: Request) {
         emailSent: delivery.emailSent,
         verificationUrl: delivery.verificationUrl,
       });
+    }
+
+    if (action === "logout") {
+      const res = NextResponse.json({ ok: true });
+      res.headers.set("Set-Cookie", clearUserCookieHeader());
+      return res;
     }
 
     if (action === "update_profile") {

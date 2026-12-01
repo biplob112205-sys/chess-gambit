@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import type { PaymentConfig, PaymentOrder } from "@/lib/orders-server";
+import { AuthForm } from "@/components/auth/AuthForm";
 import { getAuthToken } from "@/lib/auth-adapter";
 import { useAcademyStore, useAuth } from "@/lib/store";
 import type { UnlockableItem } from "@/types/academy";
@@ -45,6 +46,7 @@ export function CheckoutPanel({
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
+  const [needsReauth, setNeedsReauth] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fetchConfigAndOrder = useCallback(async () => {
@@ -55,10 +57,13 @@ export function CheckoutPanel({
     }
     const uid = user?.id;
     const token = getAuthToken();
-    if (uid && token) {
+    if (uid) {
       const ordRes = await fetch(
         `/api/orders?userId=${encodeURIComponent(uid)}`,
-        { headers: { Authorization: `Bearer ${token}` } }
+        {
+          credentials: "same-origin",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        }
       );
       if (ordRes.ok) {
         const ordJson = (await ordRes.json()) as { orders: PaymentOrder[] };
@@ -92,9 +97,10 @@ export function CheckoutPanel({
 
     const uid = user?.id;
     const token = getAuthToken();
-    if (uid && token) {
+    if (uid) {
       fetch(`/api/orders?userId=${encodeURIComponent(uid)}`, {
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: "same-origin",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       })
         .then((r) => (r.ok ? r.json() : null))
         .then((ordJson: { orders: PaymentOrder[] } | null) => {
@@ -136,6 +142,7 @@ export function CheckoutPanel({
       const token = getAuthToken();
       const res = await fetch("/api/orders", {
         method: "POST",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -156,6 +163,15 @@ export function CheckoutPanel({
           utrNumber: utrNumber.trim(),
         }),
       });
+      if (res.status === 401) {
+        setNeedsReauth(true);
+        setError(
+          language === "bn"
+            ? "আপনার সেশন মেয়াদোত্তীর্ণ হয়েছে। নিচে সাইন ইন করলে অটোমেটিক অর্ডার সম্পন্ন হবে।"
+            : "Your session expired. Sign in below to submit your order right away."
+        );
+        return;
+      }
       const data = (await res.json()) as { order?: PaymentOrder; error?: string };
       if (!res.ok || !data.order) {
         throw new Error(data.error || "Could not submit payment.");
@@ -223,6 +239,26 @@ export function CheckoutPanel({
           <RefreshCw className={`h-4 w-4 ${isChecking ? "animate-spin" : ""}`} />
           <span>Check Unlock Status</span>
         </button>
+      </div>
+    );
+  }
+
+  if (needsReauth) {
+    return (
+      <div className="space-y-4 text-white">
+        <div className="rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-3.5 text-xs font-semibold text-[#FBBF24]">
+          {language === "bn"
+            ? "নিরাপত্তার জন্য সেশনটি রিফ্রেশ করুন — আপনার UTR নম্বর সেভ আছে।"
+            : "Quick session refresh required — your UTR number is saved."}
+        </div>
+        <div className="rounded-2xl bg-white p-4 text-[#0F172A]">
+          <AuthForm
+            onSuccess={() => {
+              setNeedsReauth(false);
+              setError(null);
+            }}
+          />
+        </div>
       </div>
     );
   }

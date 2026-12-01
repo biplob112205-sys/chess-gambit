@@ -71,6 +71,7 @@ async function postUserAuth(
 ): Promise<UserAccount> {
   const res = await fetch("/api/user-auth", {
     method: "POST",
+    credentials: "same-origin",
     headers: {
       "Content-Type": "application/json",
       ...(extraHeaders || {}),

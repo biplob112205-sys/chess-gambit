@@ -11,10 +11,11 @@ import {
 import {
   checkRateLimit,
   getClientIp,
+  parseCookie,
   recordRateLimitHit,
   verifySameOrigin,
 } from "@/lib/security";
-import { verifyUserToken } from "@/lib/user-token";
+import { USER_COOKIE_NAME, verifyUserToken } from "@/lib/user-token";
 
 export const dynamic = "force-dynamic";
 
@@ -30,8 +31,9 @@ const AUTHORITATIVE_PRICES: Record<string, number> = {
 
 function getVerifiedUserId(req: Request): string | null {
   const auth = req.headers.get("authorization") || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  return verifyUserToken(token);
+  const bearerToken = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  const cookieToken = parseCookie(req, USER_COOKIE_NAME);
+  return verifyUserToken(bearerToken || cookieToken);
 }
 
 function isValidScreenshotDataUrl(val: unknown): val is string {

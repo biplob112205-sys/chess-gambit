@@ -26,6 +26,11 @@ import {
   getGambitTreeBySlug,
   type GambitBranchOption,
 } from "@/data/gambit-trees";
+import {
+  evaluateContinuationMove,
+  getCoachContinuationAdvice,
+  type ContinuationAdvice,
+} from "@/lib/chess-helpers";
 import { playChessSound } from "@/lib/sound-engine";
 import { useAcademyStore, useAuth } from "@/lib/store";
 import {
@@ -68,6 +73,13 @@ export default function DrillPlayerPage({
     Boolean(tree.openingOpponentSan)
   );
   const [solved, setSolved] = useState(false);
+  const [drillStage, setDrillStage] = useState<"gambit" | "conversion">("gambit");
+  const [conversionAdvice, setConversionAdvice] =
+    useState<ContinuationAdvice | null>(null);
+  const [fenHistory, setFenHistory] = useState<string[]>([]);
+  const [lastBlunderWarning, setLastBlunderWarning] = useState<string | null>(
+    null
+  );
   const [mistakeMade, setMistakeMade] = useState(false);
   const [wrongAttempts, setWrongAttempts] = useState(0);
   const [showHintArrow, setShowHintArrow] = useState(false);
@@ -148,9 +160,9 @@ export default function DrillPlayerPage({
     return () => window.clearInterval(timer);
   }, [hasFullAccess, trialSecondsLeft]);
 
-  // Compute exact SAN for the current expected move
+  // Compute exact SAN for the current expected move (Phase 1)
   const expectedMoveInfo = (() => {
-    if (!currentNode || isBotThinking) return null;
+    if (drillStage !== "gambit" || !currentNode || isBotThinking) return null;
     try {
       const c = new Chess(fen);
       const m = c.move({
@@ -169,6 +181,112 @@ export default function DrillPlayerPage({
       return null;
     }
   })();
+
+  const finishWithVictory = useCallback(
+    (msgEn: string, msgBn: string) => {
+      setSolved(true);
+      recordDrillAttempt(drill.slug, !mistakeMade);
+      triggerPostMatchRatingPrompt();
+      window.setTimeout(() => {
+        playChessSound(
+          "end",
+          boardSettings.soundTheme,
+          boardSettings.soundEnabled
+        );
+      }, 250);
+      const doneMsg = language === "bn" ? msgBn : msgEn;
+      speakText(doneMsg);
+      showToast({
+        type: "success",
+        title: language === "bn" ? "ম্যাচ জয় সম্পন্ন!" : "Gambit Mastered!",
+        message: doneMsg,
+      });
+    },
+    [
+      boardSettings.soundEnabled,
+      boardSettings.soundTheme,
+      drill.slug,
+      language,
+      mistakeMade,
+      recordDrillAttempt,
+      showToast,
+      speakText,
+    ]
+  );
+
+  const executeConversionBotReply = useCallback(
+    (chessAfterPlayer: Chess, announceTransition = false) => {
+      if (chessAfterPlayer.isGameOver()) {
+        if (chessAfterPlayer.isCheckmate()) {
+          finishWithVictory(
+            "Checkmate! You mastered this gambit from Move 1 to Victory!",
+            "চেকমেট! শুরু থেকে শেষ পর্যন্ত গ্যাম্বিটটি দারুণভাবে জিতেছেন!"
+          );
+        } else {
+          finishWithVictory(
+            "Game ended in a draw after your gambit.",
+            "গ্যাম্বিটের পর খেলাটি ড্র হয়েছে।"
+          );
+        }
+        return;
+      }
+
+      setIsBotThinking(true);
+      if (pendingTimerRef.current !== null) {
+        window.clearTimeout(pendingTimerRef.current);
+      }
+      pendingTimerRef.current = window.setTimeout(() => {
+        const botAdvice = getCoachContinuationAdvice(chessAfterPlayer.fen());
+        if (botAdvice.bestMove) {
+          const reply = chessAfterPlayer.move(botAdvice.bestMove);
+          if (reply) {
+            setFen(chessAfterPlayer.fen());
+            setLastMove({ from: reply.from, to: reply.to });
+            playChessSound(
+              reply.san.includes("+")
+                ? "check"
+                : reply.captured
+                  ? "capture"
+                  : "opponent",
+              boardSettings.soundTheme,
+              boardSettings.soundEnabled
+            );
+          }
+        }
+
+        if (chessAfterPlayer.isGameOver()) {
+          setIsBotThinking(false);
+          finishWithVictory(
+            "Game Over! Great conversion from the gambit.",
+            "গেম শেষ! গ্যাম্বিট থেকে দারুণভাবে ম্যাচ শেষ করেছেন।"
+          );
+          return;
+        }
+
+        const nextAdvice = getCoachContinuationAdvice(chessAfterPlayer.fen());
+        setConversionAdvice(nextAdvice);
+        setMoveCount((c) => c + 1);
+        setIsBotThinking(false);
+
+        if (announceTransition) {
+          const intro =
+            language === "bn"
+              ? `গ্যাম্বিট সেটআপ সম্পন্ন! এবার ম্যাচ জিতুন: ${nextAdvice.prompt.bn}`
+              : `Gambit setup complete! Now finish the game: ${nextAdvice.prompt.en}`;
+          speakText(intro);
+        } else {
+          speakText(nextAdvice.prompt[language]);
+        }
+      }, 750);
+    },
+    [
+      boardSettings.soundEnabled,
+      boardSettings.soundTheme,
+      finishWithVictory,
+      language,
+      speakText,
+    ]
+  );
 
   const executeOpponentBranch = (
     chessAfterPlayer: Chess,
@@ -205,7 +323,65 @@ export default function DrillPlayerPage({
   };
 
   const handleMove = (from: string, to: string) => {
-    if (solved || trialExpired || isBotThinking || !currentNode) return false;
+    if (solved || trialExpired || isBotThinking) return false;
+
+    // PHASE 2: Guided Win Conversion until Checkmate
+    if (drillStage === "conversion") {
+      const fenBefore = fen;
+      const chess = new Chess(fenBefore);
+      let m = null;
+      try {
+        m = chess.move({ from, to, promotion: "q" });
+      } catch {
+        return false;
+      }
+      if (!m) return false;
+
+      const fenAfter = chess.fen();
+      setFenHistory((prev) => [...prev, fenBefore]);
+      setFen(fenAfter);
+      setLastMove({ from, to });
+      setShowHintArrow(false);
+      setLastBlunderWarning(null);
+
+      playChessSound(
+        m.san.includes("#") || m.san.includes("+")
+          ? "check"
+          : m.captured
+            ? "capture"
+            : "move",
+        boardSettings.soundTheme,
+        boardSettings.soundEnabled
+      );
+
+      if (chess.isCheckmate()) {
+        finishWithVictory(
+          "Checkmate! You mastered this gambit from Move 1 to Victory!",
+          "চেকমেট! শুরু থেকে শেষ পর্যন্ত গ্যাম্বিটটি দারুণভাবে জিতেছেন!"
+        );
+        return true;
+      }
+
+      const evalCheck = evaluateContinuationMove(fenBefore, fenAfter, playerSide);
+      if (evalCheck.isBlunder && conversionAdvice?.bestMove) {
+        const warn =
+          language === "bn"
+            ? `সতর্কতা: এই চালে সুবিধা কমে গেছে! কোচের সেরা চাল ছিল ${conversionAdvice.bestMove.san} — চাইলে Undo করতে পারেন।`
+            : `Careful: that drops your advantage! Coach preferred ${conversionAdvice.bestMove.san} — you can Undo or keep playing.`;
+        setLastBlunderWarning(warn);
+        showToast({
+          type: "error",
+          title: language === "bn" ? "কোচের সতর্কতা" : "Coach Warning",
+          message: warn,
+        });
+      }
+
+      executeConversionBotReply(chess, false);
+      return true;
+    }
+
+    // PHASE 1: Step-by-Step Gambit Setup & Trap
+    if (!currentNode) return false;
 
     if (from === currentNode.playerFrom && to === currentNode.playerTo) {
       const chess = new Chess(fen);
@@ -237,27 +413,29 @@ export default function DrillPlayerPage({
         const chosen =
           branches[(branchRunSeed + moveCount) % branches.length] || branches[0];
         executeOpponentBranch(chess, chosen);
+      } else if (chess.isCheckmate()) {
+        setFen(chess.fen());
+        finishWithVictory(
+          "Checkmate! You mastered this gambit from Move 1 to Victory!",
+          "চেকমেট! শুরু থেকে শেষ পর্যন্ত গ্যাম্বিটটি দারুণভাবে জিতেছেন!"
+        );
       } else {
         setFen(chess.fen());
-        setSolved(true);
-        recordDrillAttempt(drill.slug, !mistakeMade);
-        triggerPostMatchRatingPrompt();
-        setTimeout(() => {
-          playChessSound(
-            "end",
-            boardSettings.soundTheme,
-            boardSettings.soundEnabled
-          );
-        }, 250);
-        const doneMsg =
-          language === "bn"
-            ? "অসাধারণ! গ্যাম্বিট লাইন সম্পূর্ণ হয়েছে।"
-            : "Excellent! Gambit line completed.";
-        speakText(doneMsg);
+        setDrillStage("conversion");
+        setLastOpponentBranch(null);
+        setFenHistory([]);
         showToast({
           type: "success",
-          title: language === "bn" ? "ড্রিল সম্পন্ন!" : "Drill Solved!",
+          title:
+            language === "bn"
+              ? "ধাপ ১ সম্পন্ন: গ্যাম্বিট তৈরি!"
+              : "Phase 1 Complete: Gambit Ready!",
+          message:
+            language === "bn"
+              ? "এবার ম্যাচটি জিতে গেম শেষ করুন!"
+              : "Now continue from here and finish the game!",
         });
+        executeConversionBotReply(chess, true);
       }
       return true;
     }
@@ -306,6 +484,10 @@ export default function DrillPlayerPage({
     setNodeId(tree.initialNodeId);
     setMoveCount(1);
     setSolved(false);
+    setDrillStage("gambit");
+    setConversionAdvice(null);
+    setFenHistory([]);
+    setLastBlunderWarning(null);
     setMistakeMade(false);
     setWrongAttempts(0);
     setShowHintArrow(false);
@@ -315,8 +497,30 @@ export default function DrillPlayerPage({
     setBranchRunSeed((s) => s + 1);
   };
 
+  const undoConversionMove = () => {
+    if (drillStage !== "conversion" || fenHistory.length === 0 || isBotThinking) {
+      return;
+    }
+    const previousFen = fenHistory[fenHistory.length - 1];
+    setFenHistory((prev) => prev.slice(0, -1));
+    setFen(previousFen);
+    setLastBlunderWarning(null);
+    setShowHintArrow(false);
+    setConversionAdvice(getCoachContinuationAdvice(previousFen));
+  };
+
   const triggerHint = () => {
-    if (!currentNode || solved || trialExpired || isBotThinking) return;
+    if (solved || trialExpired || isBotThinking) return;
+    if (drillStage === "conversion") {
+      if (!conversionAdvice?.bestMove) return;
+      setShowHintArrow(true);
+      const bm = conversionAdvice.bestMove;
+      speakText(
+        `Play ${bm.from} to ${bm.to}. ${conversionAdvice.explanation[language]}`
+      );
+      return;
+    }
+    if (!currentNode) return;
     setShowHintArrow(true);
     const hintLine = expectedMoveInfo
       ? `Play ${expectedMoveInfo.from} to ${expectedMoveInfo.to}. ${currentNode.explanation[language]}`
@@ -328,32 +532,48 @@ export default function DrillPlayerPage({
   const secs = String(trialSecondsLeft % 60).padStart(2, "0");
 
   const activeArrows =
-    solved || !currentNode || !showHintArrow || isBotThinking
+    solved || !showHintArrow || isBotThinking
       ? []
-      : [
-          {
-            from: currentNode.playerFrom,
-            to: currentNode.playerTo,
-            intent: "best" as const,
-          },
-        ];
+      : drillStage === "conversion"
+        ? conversionAdvice?.bestMove
+          ? [
+              {
+                from: conversionAdvice.bestMove.from,
+                to: conversionAdvice.bestMove.to,
+                intent: "best" as const,
+              },
+            ]
+          : []
+        : currentNode
+          ? [
+              {
+                from: currentNode.playerFrom,
+                to: currentNode.playerTo,
+                intent: "best" as const,
+              },
+            ]
+          : [];
 
   const phaseLabel =
-    currentNode?.phase === "start"
+    drillStage === "conversion"
       ? language === "bn"
-        ? "কীভাবে শুরু করবেন"
-        : "HOW TO START"
-      : currentNode?.phase === "setup"
+        ? "ধাপ ২: ম্যাচ জিতুন"
+        : "PHASE 2: FINISH & WIN"
+      : currentNode?.phase === "start"
         ? language === "bn"
-          ? "সেটআপ তৈরি"
-          : "BUILD SETUP"
-        : currentNode?.phase === "sideline"
+          ? "কীভাবে শুরু করবেন"
+          : "HOW TO START"
+        : currentNode?.phase === "setup"
           ? language === "bn"
-            ? "যদি অপোনেন্ট অন্য চাল দেয়"
-            : "WHAT IF SIDELINE"
-          : language === "bn"
-            ? "মেইন ট্র্যাপ"
-            : "MAIN TRAP";
+            ? "সেটআপ তৈরি"
+            : "BUILD SETUP"
+          : currentNode?.phase === "sideline"
+            ? language === "bn"
+              ? "যদি অপোনেন্ট অন্য চাল দেয়"
+              : "WHAT IF SIDELINE"
+            : language === "bn"
+              ? "মেইন ট্র্যাপ"
+              : "MAIN TRAP";
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 px-3 py-4 sm:px-6 sm:py-8">
@@ -476,9 +696,14 @@ export default function DrillPlayerPage({
                     : "Opponent is playing..."
                   : solved
                     ? language === "bn"
-                      ? "অসাধারণ! গ্যাম্বিট লাইন সম্পূর্ণ হয়েছে।"
-                      : "Gambit Line Completed! Reset to practice another variation."
-                    : currentNode?.prompt[language]}
+                      ? "দারুণ! শুরু থেকে শেষ পর্যন্ত ম্যাচ জিতেছেন।"
+                      : "Victory! Gambit mastered from Move 1 to Finish!"
+                    : drillStage === "conversion"
+                      ? conversionAdvice?.prompt[language] ||
+                        (language === "bn"
+                          ? "এবার সুবিধা কাজে লাগিয়ে চেকমেট করুন!"
+                          : "Convert your advantage and deliver checkmate!")
+                      : currentNode?.prompt[language]}
             </p>
           </div>
 
@@ -536,9 +761,39 @@ export default function DrillPlayerPage({
             </h1>
             <p className="mt-1 text-xs text-[#9CA3AF]">
               {language === "bn"
-                ? "শুরু থেকে গ্যাম্বিট তৈরি করুন · প্রতিবার অপোনেন্ট নতুন ভ্যারিয়েশন খেলতে পারে"
-                : "Build the gambit from Move 1 · Bot varies realistic opponent replies"}
+                ? "ধাপ ১: শুরু থেকে গ্যাম্বিট সেটআপ · ধাপ ২: ম্যাচ কন্টিনিউ করে জয়"
+                : "Step 1: Setup Gambit from Move 1 · Step 2: Continue & Win the Game"}
             </p>
+
+            {/* 2-Phase Mastery Indicator */}
+            <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] font-extrabold">
+              <div
+                className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 ${
+                  drillStage === "gambit" && !solved
+                    ? "border-[#22A84E]/60 bg-[#22A84E]/15 text-[#4ADE80]"
+                    : "border-[#22A84E]/40 bg-[#1F2228] text-[#4ADE80]"
+                }`}
+              >
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  {language === "bn" ? "১. গ্যাম্বিট সেটআপ" : "1. Gambit Setup"}
+                </span>
+              </div>
+              <div
+                className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 ${
+                  solved
+                    ? "border-[#22A84E]/60 bg-[#22A84E]/15 text-[#4ADE80]"
+                    : drillStage === "conversion"
+                      ? "border-[#38BDF8]/60 bg-[#38BDF8]/15 text-[#38BDF8]"
+                      : "border-[#32363F] bg-[#1F2228] text-[#9CA3AF]"
+                }`}
+              >
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  {language === "bn" ? "২. ম্যাচ ফিনিশ" : "2. Finish & Win"}
+                </span>
+              </div>
+            </div>
           </div>
 
           {lastOpponentBranch && !solved && (
@@ -589,7 +844,71 @@ export default function DrillPlayerPage({
             </div>
           ) : (
             <div className="space-y-3">
-              {showHintArrow && currentNode ? (
+              {drillStage === "conversion" ? (
+                <div className="space-y-3 rounded-xl border border-[#38BDF8]/40 bg-[#1F2228] p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-extrabold uppercase text-[#38BDF8]">
+                      {language === "bn"
+                        ? "ম্যাচ কন্টিনিউ গাইড"
+                        : "Live Win Conversion Guide"}
+                    </span>
+                    {showHintArrow && conversionAdvice?.bestMove && (
+                      <span className="rounded-md bg-[#111317] px-2 py-0.5 font-mono-code text-xs font-bold text-[#4ADE80]">
+                        {conversionAdvice.bestMove.from} →{" "}
+                        {conversionAdvice.bestMove.to} (
+                        {conversionAdvice.bestMove.san})
+                      </span>
+                    )}
+                  </div>
+
+                  {lastBlunderWarning && (
+                    <p className="rounded-lg border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-2.5 text-xs font-semibold text-[#FBBF24]">
+                      {lastBlunderWarning}
+                    </p>
+                  )}
+
+                  <p className="text-xs font-medium leading-relaxed text-[#CBD5E1]">
+                    {conversionAdvice?.explanation[language] ||
+                      (language === "bn"
+                        ? "আপনার গ্যাম্বিট সেটআপ সম্পন্ন! এবার কোচের পরামর্শ মেনে প্রতিপক্ষের রাজাকে চেকমেট করুন।"
+                        : "Your gambit setup is complete! Keep attacking and convert your advantage to checkmate.")}
+                  </p>
+
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={triggerHint}
+                      className="btn-chess-dark inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold text-[#4ADE80]"
+                    >
+                      <Lightbulb className="h-4 w-4" />
+                      {language === "bn" ? "সেরা চাল দেখুন" : "Show Winning Move"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        conversionAdvice &&
+                        speakText(conversionAdvice.prompt[language])
+                      }
+                      className="btn-chess-dark inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold text-[#38BDF8]"
+                    >
+                      <Volume2 className="h-4 w-4" />
+                      {language === "bn" ? "কোচের ভয়েস" : "Speak Advice"}
+                    </button>
+                  </div>
+
+                  {fenHistory.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={undoConversionMove}
+                      disabled={isBotThinking}
+                      className="btn-chess-dark flex h-9 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-[#CBD5E1] disabled:opacity-40"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      {language === "bn" ? "আগের চালে ফিরে যান (Undo)" : "Undo Last Move"}
+                    </button>
+                  )}
+                </div>
+              ) : showHintArrow && currentNode ? (
                 <div className="space-y-2 rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-4">
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase text-[#FBBF24]">
@@ -620,6 +939,16 @@ export default function DrillPlayerPage({
                 </div>
               ) : (
                 <div className="space-y-3 rounded-xl border border-[#32363F] bg-[#1F2228] p-4">
+                  {currentNode && (
+                    <div className="rounded-lg border border-[#22A84E]/30 bg-[#22A84E]/10 p-3">
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#4ADE80]">
+                        {language === "bn" ? "কেন এই চাল?" : "Why This Setup Move?"}
+                      </p>
+                      <p className="mt-1 text-xs font-medium leading-relaxed text-[#E2E8F0]">
+                        {currentNode.explanation[language]}
+                      </p>
+                    </div>
+                  )}
                   <p className="text-xs font-semibold text-[#CBD5E1]">
                     {wrongAttempts === 1
                       ? language === "bn"

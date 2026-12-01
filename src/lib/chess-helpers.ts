@@ -179,3 +179,143 @@ export function getLegalTargets(fen: string, from: Square): string[] {
     return [];
   }
 }
+
+export interface ContinuationAdvice {
+  bestMove: Move | null;
+  scoreCp: number;
+  prompt: { en: string; bn: string };
+  explanation: { en: string; bn: string };
+}
+
+const PIECE_NAMES: Record<string, { en: string; bn: string }> = {
+  p: { en: "Pawn", bn: "সৈন্য" },
+  n: { en: "Knight", bn: "ঘোড়া" },
+  b: { en: "Bishop", bn: "গজ" },
+  r: { en: "Rook", bn: "নৌকা" },
+  q: { en: "Queen", bn: "রানী" },
+  k: { en: "King", bn: "রাজা" },
+};
+
+export function getCoachContinuationAdvice(fen: string): ContinuationAdvice {
+  const { bestMove, scoreCp } = findBestMove(fen, 2);
+  if (!bestMove) {
+    return {
+      bestMove: null,
+      scoreCp,
+      prompt: {
+        en: "Game finished!",
+        bn: "খেলা সম্পন্ন হয়েছে!",
+      },
+      explanation: {
+        en: "No legal moves remain.",
+        bn: "আর কোনো বৈধ চাল বাকি নেই।",
+      },
+    };
+  }
+
+  const pieceName = PIECE_NAMES[bestMove.piece] || { en: "Piece", bn: "ঘুঁটি" };
+
+  if (bestMove.san.includes("#")) {
+    return {
+      bestMove,
+      scoreCp,
+      prompt: {
+        en: `Deliver Checkmate! Finish the king with ${bestMove.san}.`,
+        bn: `চেকমেট করুন! ${bestMove.san} চাল দিয়ে ম্যাচ জিতুন।`,
+      },
+      explanation: {
+        en: `${bestMove.from} → ${bestMove.to} (${bestMove.san}) is immediate checkmate — the enemy king has zero escape squares.`,
+        bn: `${bestMove.from} → ${bestMove.to} (${bestMove.san}) সরাসরি চেকমেট! বিপক্ষের রাজার পালানোর কোনো ঘর নেই।`,
+      },
+    };
+  }
+
+  if (bestMove.san.includes("+")) {
+    return {
+      bestMove,
+      scoreCp,
+      prompt: {
+        en: `Keep attacking! Give check with your ${pieceName.en} (${bestMove.san}).`,
+        bn: `আক্রমণ চালিয়ে যান! ${pieceName.bn} দিয়ে চেক দিন (${bestMove.san})।`,
+      },
+      explanation: {
+        en: `Checking with ${bestMove.san} forces the enemy king to react and keeps your initiative alive.`,
+        bn: `${bestMove.san} দিয়ে চেক দিলে বিপক্ষের রাজা চাপে থাকবে এবং আপনি আক্রমণের নিয়ন্ত্রণ ধরে রাখতে পারবেন।`,
+      },
+    };
+  }
+
+  if (bestMove.captured) {
+    const capName = PIECE_NAMES[bestMove.captured] || { en: "piece", bn: "ঘুঁটি" };
+    return {
+      bestMove,
+      scoreCp,
+      prompt: {
+        en: `Win material! Capture their ${capName.en} with ${bestMove.san}.`,
+        bn: `সুবিধা বাড়ান! ${bestMove.san} দিয়ে বিপক্ষের ${capName.bn} খেয়ে নিন।`,
+      },
+      explanation: {
+        en: `Capturing the ${capName.en} on ${bestMove.to} simplifies the position and increases your winning advantage.`,
+        bn: `${bestMove.to} ঘরে বিপক্ষের ${capName.bn} খেলে নিলে আপনার পয়েন্ট ও জয়ের সম্ভাবনা আরও বেড়ে যাবে।`,
+      },
+    };
+  }
+
+  if (bestMove.promotion) {
+    return {
+      bestMove,
+      scoreCp,
+      prompt: {
+        en: `Promote your pawn (${bestMove.san}) to finish the game!`,
+        bn: `সৈন্যকে প্রোমোট করুন (${bestMove.san}) — গেম শেষ করার সময়!`,
+      },
+      explanation: {
+        en: `Pushing to ${bestMove.to} creates a new Queen and seals the endgame.`,
+        bn: `${bestMove.to} ঘরে পৌঁছালে নতুন রানী তৈরি হবে এবং ম্যাচ জেতা সহজ হয়ে যাবে।`,
+      },
+    };
+  }
+
+  if (bestMove.flags.includes("k") || bestMove.flags.includes("q")) {
+    return {
+      bestMove,
+      scoreCp,
+      prompt: {
+        en: "Castle now to protect your King and activate your Rook.",
+        bn: "এখন ক্যাসলিং করুন — রাজা নিরাপদ হবে এবং নৌকা অ্যাক্টিভ হবে।",
+      },
+      explanation: {
+        en: "Castling connects your rooks and keeps your king safe while you prepare the final attack.",
+        bn: "ক্যাসলিং করলে রাজা সুরক্ষিত থাকে এবং নৌকা আক্রমণে যোগ দিতে পারে।",
+      },
+    };
+  }
+
+  return {
+    bestMove,
+    scoreCp,
+    prompt: {
+      en: `Improve your ${pieceName.en}: play ${bestMove.from} → ${bestMove.to} to press the advantage.`,
+      bn: `${pieceName.bn} ভালো ঘরে নিন: ${bestMove.from} → ${bestMove.to} খেলে চাপ বাড়ান।`,
+    },
+    explanation: {
+      en: `Moving ${pieceName.en} to ${bestMove.to} controls key squares and prepares your next tactical strike.`,
+      bn: `${bestMove.to} ঘরে ${pieceName.bn} নিলে বোর্ডের গুরুত্বপূর্ণ ঘর নিয়ন্ত্রণে আসবে এবং পরের আক্রমণ সহজ হবে।`,
+    },
+  };
+}
+
+export function evaluateContinuationMove(
+  fenBefore: string,
+  fenAfter: string,
+  playerSide: "white" | "black"
+): { isBlunder: boolean; deltaCp: number } {
+  const before = findBestMove(fenBefore, 2).scoreCp;
+  const after = findBestMove(fenAfter, 2).scoreCp;
+  const sign = playerSide === "white" ? 1 : -1;
+  const deltaCp = (after - before) * sign;
+  return {
+    isBlunder: deltaCp <= -180,
+    deltaCp,
+  };
+}

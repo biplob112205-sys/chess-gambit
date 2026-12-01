@@ -10,12 +10,12 @@ export function MobileBottomNav() {
   const pathname = usePathname();
   const { language } = useAcademyStore();
 
-  if (pathname.startsWith("/biplab")) return null;
+  if (pathname.startsWith("/biplab") || pathname.startsWith("/admin")) return null;
 
   const tabs = [
     {
       href: "/",
-      label: language === "bn" ? "স্টোর" : "Store",
+      label: language === "bn" ? "হোম" : "Home",
       icon: BookOpen,
     },
     {
@@ -43,7 +43,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Bottom navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E2E8F0] bg-white/95 backdrop-blur-md lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#2B2E35] bg-[#1A1C20]/95 backdrop-blur-md md:hidden"
     >
       <div className="mx-auto grid max-w-md grid-cols-5 px-1 py-1.5">
         {tabs.map((tab) => {
@@ -56,15 +56,15 @@ export function MobileBottomNav() {
             <Link
               key={tab.href}
               href={tab.href}
-              className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-semibold transition-colors ${
+              className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-bold transition-colors ${
                 active
-                  ? "text-[#15803D]"
-                  : "text-[#64748B] hover:text-[#0F172A]"
+                  ? "text-[#22A84E]"
+                  : "text-[#9CA3AF] hover:text-white"
               }`}
             >
               <div
                 className={`flex h-7 w-10 items-center justify-center rounded-lg ${
-                  active ? "bg-[#DCFCE7] text-[#15803D]" : ""
+                  active ? "bg-[#22A84E]/15 text-[#22A84E]" : ""
                 }`}
               >
                 <Icon className="h-4 w-4" />

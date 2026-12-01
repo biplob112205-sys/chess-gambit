@@ -18,6 +18,7 @@ import {
 import { AuthGateModal } from "@/components/auth/AuthGateModal";
 import { CheckoutModal } from "@/components/checkout/CheckoutModal";
 import { EditorialBoard } from "@/components/chess/EditorialBoard";
+import { triggerPostMatchRatingPrompt } from "@/components/layout/SiteRatingWidget";
 import { getDrillBySlug, PDF_PLAYBOOKS } from "@/data/catalog";
 import { playChessSound } from "@/lib/sound-engine";
 import { useAcademyStore, useAuth } from "@/lib/store";
@@ -155,11 +156,12 @@ export default function DrillPlayerPage({
             );
           }
           setStepIdx((i) => i + 1);
-        }, 420);
+        }, 950);
       } else {
         setFen(chess.fen());
         setSolved(true);
         recordDrillAttempt(drill.slug, !mistakeMade);
+        triggerPostMatchRatingPrompt();
         const doneMsg =
           language === "bn"
             ? "অসাধারণ! ড্রিল সম্পন্ন হয়েছে।"
@@ -244,10 +246,10 @@ export default function DrillPlayerPage({
   return (
     <div className="mx-auto max-w-5xl space-y-4 px-3 py-4 sm:px-6 sm:py-8">
       {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#64748B]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#9CA3AF]">
         <Link
           href="/practice"
-          className="inline-flex items-center gap-1 hover:text-[#0F172A]"
+          className="inline-flex items-center gap-1 hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           All Drills
@@ -258,8 +260,8 @@ export default function DrillPlayerPage({
             <span
               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-mono-code text-xs font-bold ${
                 trialExpired
-                  ? "bg-[#FEE2E2] text-[#DC2626]"
-                  : "bg-[#FEF3C7] text-[#B45309]"
+                  ? "bg-[#7F1D1D]/40 text-[#FCA5A5]"
+                  : "bg-[#F59E0B]/20 text-[#FBBF24]"
               }`}
             >
               <Clock className="h-3.5 w-3.5" />
@@ -272,8 +274,8 @@ export default function DrillPlayerPage({
             onClick={() => setVoiceEnabled((v) => !v)}
             className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold ${
               voiceEnabled
-                ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]"
-                : "border-[#E2E8F0] bg-white text-[#64748B]"
+                ? "border-[#22A84E]/40 bg-[#22A84E]/15 text-[#4ADE80]"
+                : "border-[#32363F] bg-[#25282E] text-[#9CA3AF]"
             }`}
             title="Toggle Voice Coach"
           >
@@ -290,7 +292,7 @@ export default function DrillPlayerPage({
               aria-label="Voice Model"
               value={selectedVoice}
               onChange={(e) => setSelectedVoice(e.target.value)}
-              className="h-7 rounded-lg border border-[#E2E8F0] bg-white px-2 text-[11px] font-semibold text-[#0F172A]"
+              className="h-7 rounded-lg border border-[#32363F] bg-[#25282E] px-2 text-[11px] font-semibold text-white"
             >
               {COACH_VOICE_PRESETS.map((v) => (
                 <option key={v.id} value={v.id}>
@@ -305,9 +307,9 @@ export default function DrillPlayerPage({
             onClick={() =>
               setBoardOrientation((o) => (o === "white" ? "black" : "white"))
             }
-            className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-[#0F172A] hover:bg-[#F8FAFC]"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#32363F] bg-[#25282E] px-2.5 py-1.5 text-white hover:bg-[#2F333C]"
           >
-            <ArrowUpDown className="h-3.5 w-3.5 text-[#15803D]" />
+            <ArrowUpDown className="h-3.5 w-3.5 text-[#4ADE80]" />
             Flip Board
           </button>
 
@@ -315,7 +317,7 @@ export default function DrillPlayerPage({
             type="button"
             disabled={trialExpired}
             onClick={resetDrill}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-[#0F172A] disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#32363F] bg-[#25282E] px-3 py-1.5 text-white disabled:opacity-40"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset
@@ -326,9 +328,9 @@ export default function DrillPlayerPage({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         {/* Left: Board + Side Banner */}
         <div className="space-y-3 lg:col-span-7">
-          <div className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] p-3.5 sm:p-4">
+          <div className="rounded-xl border border-[#22A84E]/40 bg-[#25282E] p-3.5 sm:p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#15803D]">
+              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#4ADE80]">
                 {drill.category} · Move {Math.min(stepIdx + 1, drill.moves.length)} /{" "}
                 {drill.moves.length}
               </p>
@@ -337,8 +339,8 @@ export default function DrillPlayerPage({
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide ${
                   playerSide === "black"
-                    ? "bg-[#0F172A] text-white"
-                    : "border border-[#CBD5E1] bg-white text-[#0F172A]"
+                    ? "bg-[#111317] text-white border border-[#32363F]"
+                    : "bg-white text-[#0F172A]"
                 }`}
               >
                 <span>{playerSide === "black" ? "♚" : "♔"}</span>
@@ -348,7 +350,7 @@ export default function DrillPlayerPage({
               </span>
             </div>
 
-            <p className="mt-1.5 text-base font-bold text-[#0F172A] sm:text-lg">
+            <p className="mt-1.5 text-base font-extrabold text-white sm:text-lg">
               {trialExpired
                 ? language === "bn"
                   ? "২ মিনিটের ফ্রি ট্রায়াল শেষ! আনলিমিটেড প্র্যাকটিস করতে কিনুন।"
@@ -414,10 +416,10 @@ export default function DrillPlayerPage({
         {/* Right: Coach Panel, Arrow Hint & Explanation */}
         <div className="chess-panel space-y-4 rounded-xl p-5 lg:col-span-5">
           <div>
-            <h1 className="font-display text-xl font-bold text-[#0F172A]">
+            <h1 className="font-display text-xl font-extrabold text-white">
               {drill.title[language]}
             </h1>
-            <p className="mt-1 text-xs text-[#64748B]">
+            <p className="mt-1 text-xs text-[#9CA3AF]">
               {language === "bn"
                 ? `বোর্ডের দিক: ${boardOrientation === "white" ? "সাদা নিচে" : "কালো নিচে"} · ভুল করলে অটো অ্যারো দেখাবে`
                 : `Board view: ${boardOrientation} at bottom · Arrow hint activates after 2 misses`}
@@ -428,14 +430,14 @@ export default function DrillPlayerPage({
             <button
               type="button"
               onClick={() => (user ? setCheckoutOpen(true) : setAuthOpen(true))}
-              className="btn-chess-primary flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold"
+              className="btn-chess-primary flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-extrabold"
             >
-              <LockOpen className="h-4 w-4 text-[#FDE68A]" />
+              <LockOpen className="h-4 w-4 text-[#FEF08A]" />
               <span>Unlock Full Access — ₹{linkedPaidPdf.priceInr}</span>
             </button>
           ) : solved ? (
-            <div className="space-y-3 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] p-4">
-              <p className="flex items-center gap-2 text-sm font-bold text-[#15803D]">
+            <div className="space-y-3 rounded-xl border border-[#22A84E]/40 bg-[#22A84E]/15 p-4">
+              <p className="flex items-center gap-2 text-sm font-extrabold text-[#4ADE80]">
                 <CheckCircle2 className="h-4 w-4" />
                 {language === "bn"
                   ? "অসাধারণ! ট্র্যাপ সফল হয়েছে।"
@@ -444,7 +446,7 @@ export default function DrillPlayerPage({
               <button
                 type="button"
                 onClick={resetDrill}
-                className="btn-chess-primary h-11 w-full rounded-xl text-xs font-bold"
+                className="btn-chess-primary h-11 w-full rounded-xl text-xs font-extrabold"
               >
                 Practice Again
               </button>
@@ -454,7 +456,7 @@ export default function DrillPlayerPage({
                   onClick={() =>
                     user ? setCheckoutOpen(true) : setAuthOpen(true)
                   }
-                  className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-[#15803D] bg-white text-xs font-bold text-[#15803D]"
+                  className="btn-chess-dark flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold text-[#4ADE80]"
                 >
                   Unlock PDF + Unlimited — ₹{linkedPaidPdf.priceInr}
                 </button>
@@ -463,19 +465,19 @@ export default function DrillPlayerPage({
           ) : (
             <div className="space-y-3">
               {showHintArrow && currentStep ? (
-                <div className="space-y-2 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4">
+                <div className="space-y-2 rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-4">
                   <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase text-[#B45309]">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase text-[#FBBF24]">
                       <Lightbulb className="h-4 w-4" />
                       {language === "bn" ? "সঠিক চাল ও কারণ" : "Arrow Hint & Why"}
                     </span>
-                    <span className="rounded-md bg-[#0F172A] px-2 py-0.5 font-mono-code text-xs font-bold text-white">
+                    <span className="rounded-md bg-[#111317] px-2 py-0.5 font-mono-code text-xs font-bold text-white">
                       {expectedMoveInfo
                         ? `${expectedMoveInfo.from} → ${expectedMoveInfo.to} (${expectedMoveInfo.san})`
                         : `${currentStep.playerFrom} → ${currentStep.playerTo}`}
                     </span>
                   </div>
-                  <p className="text-sm font-medium leading-relaxed text-[#0F172A]">
+                  <p className="text-sm font-medium leading-relaxed text-white">
                     {currentStep?.explanation[language]}
                   </p>
                   <button
@@ -485,15 +487,15 @@ export default function DrillPlayerPage({
                         `${currentStep.playerFrom} to ${currentStep.playerTo}. ${currentStep.explanation[language] || ""}`
                       )
                     }
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#FCD34D] bg-white px-3 py-1.5 text-xs font-bold text-[#92400E]"
+                    className="btn-chess-dark inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-[#FBBF24]"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
                     {language === "bn" ? "ভয়েসে শুনুন" : "Speak Explanation"}
                   </button>
                 </div>
               ) : (
-                <div className="space-y-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-                  <p className="text-xs font-semibold text-[#475569]">
+                <div className="space-y-3 rounded-xl border border-[#32363F] bg-[#1F2228] p-4">
+                  <p className="text-xs font-semibold text-[#CBD5E1]">
                     {wrongAttempts === 1
                       ? language === "bn"
                         ? "১টি ভুল চাল হয়েছে। আর ১ বার ভুল করলে অ্যারো দিয়ে দেখিয়ে দেওয়া হবে।"
@@ -505,7 +507,7 @@ export default function DrillPlayerPage({
                   <button
                     type="button"
                     onClick={triggerHint}
-                    className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-[#15803D] bg-white text-xs font-bold text-[#15803D] hover:bg-[#F0FDF4]"
+                    className="btn-chess-dark inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold text-[#4ADE80]"
                   >
                     <Lightbulb className="h-4 w-4" />
                     {language === "bn"

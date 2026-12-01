@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --bg-page: #FFFFFF;
-  --bg-card: #F8FAFC;
-  --border-hairline: #E2E8F0;
-  --ink-primary: #0F172A;
-  --ink-muted: #64748B;
-  --accent-green: #15803D;
+  --bg-page: #1D1F24;
+  --bg-card: #25282E;
+  --border-hairline: #32363F;
+  --ink-primary: #F8FAFC;
+  --ink-muted: #9CA3AF;
+  --accent-green: #22A84E;
   --accent-amber: #F59E0B;
 }
 
@@ -50,22 +50,57 @@
 }
 
 .chess-panel {
-  background-color: #F8FAFC;
-  border: 1px solid #E2E8F0;
+  background-color: #25282E;
+  border: 1px solid #32363F;
+  color: #F8FAFC;
 }
 
 .btn-chess-primary {
-  background-color: #15803D;
+  background-color: #22A84E;
+  border-bottom: 4px solid #157A36;
   color: #FFFFFF;
   transition: background-color 0.15s ease, transform 0.08s ease;
 }
 
 .btn-chess-primary:hover {
-  background-color: #166534;
+  background-color: #27BE59;
 }
 
 .btn-chess-primary:active {
-  transform: scale(0.99);
+  transform: translateY(1px);
+  border-bottom-width: 2px;
+}
+
+.btn-chess-3d {
+  background-color: #22A84E;
+  border-bottom: 4px solid #157A36;
+  color: #FFFFFF;
+  transition: background-color 0.15s ease, transform 0.08s ease;
+}
+
+.btn-chess-3d:hover {
+  background-color: #27BE59;
+}
+
+.btn-chess-3d:active {
+  transform: translateY(1px);
+  border-bottom-width: 2px;
+}
+
+.btn-chess-dark {
+  background-color: #31353E;
+  border-bottom: 3px solid #21242B;
+  color: #F3F4F6;
+  transition: background-color 0.15s ease, transform 0.08s ease;
+}
+
+.btn-chess-dark:hover {
+  background-color: #3B404B;
+}
+
+.btn-chess-dark:active {
+  transform: translateY(1px);
+  border-bottom-width: 2px;
 }
 
 .no-scrollbar::-webkit-scrollbar {

@@ -92,17 +92,17 @@ export default function AccountPage() {
             )}
           </label>
           <div className="min-w-0 flex-1">
-            <h1 className="font-display truncate text-lg font-bold text-[#111827]">
+            <h1 className="font-display truncate text-lg font-extrabold text-white">
               {user ? user.name : language === "bn" ? "গেস্ট প্লেয়ার" : "Guest Player"}
             </h1>
-            <p className="truncate text-xs text-[#6B7280]">
+            <p className="truncate text-xs text-[#9CA3AF]">
               {user ? user.email : "Sign in to sync your purchases"}
             </p>
           </div>
           {!user && (
             <Link
               href="/login"
-              className="btn-chess-primary inline-flex h-10 items-center rounded-lg px-4 text-xs font-bold"
+              className="btn-chess-primary inline-flex h-10 items-center rounded-lg px-4 text-xs font-extrabold"
             >
               Sign In
             </Link>
@@ -110,8 +110,8 @@ export default function AccountPage() {
         </div>
 
         {/* Editable Chess Rating Pill Selector */}
-        <div className="mt-4 border-t border-[#E5E7EB] pt-4">
-          <p className="mb-2 text-xs font-bold text-[#111827]">
+        <div className="mt-4 border-t border-[#32363F] pt-4">
+          <p className="mb-2 text-xs font-bold text-white">
             {language === "bn" ? "আপনার চেস লেভেল" : "Chess Rating Level"}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -124,8 +124,8 @@ export default function AccountPage() {
                   onClick={() => handleSelectSkill(pill.value)}
                   className={`rounded-lg px-3 py-2 text-xs font-bold transition-colors ${
                     active
-                      ? "bg-[#FEF3C7] text-[#B45309] ring-1 ring-[#F59E0B]"
-                      : "border border-[#E5E7EB] bg-white text-[#6B7280]"
+                      ? "bg-[#F59E0B]/20 text-[#FBBF24] ring-1 ring-[#F59E0B]"
+                      : "border border-[#32363F] bg-[#1F2228] text-[#9CA3AF]"
                   }`}
                 >
                   {pill.label}
@@ -138,15 +138,15 @@ export default function AccountPage() {
 
       {/* Language Toggle */}
       <div className="chess-panel flex items-center justify-between rounded-xl px-4 py-3">
-        <span className="text-sm font-semibold text-[#111827]">
+        <span className="text-sm font-bold text-white">
           {language === "bn" ? "ভাষা (Language)" : "Language"}
         </span>
-        <div className="inline-flex rounded-lg border border-[#E5E7EB] bg-white p-0.5">
+        <div className="inline-flex rounded-lg border border-[#32363F] bg-[#1F2228] p-0.5">
           <button
             type="button"
             onClick={() => setLanguage("en")}
             className={`rounded-md px-3 py-1 text-xs font-bold ${
-              language === "en" ? "bg-[#0F0F0F] text-white" : "text-[#6B7280]"
+              language === "en" ? "bg-[#22A84E] text-white" : "text-[#9CA3AF]"
             }`}
           >
             EN
@@ -155,7 +155,7 @@ export default function AccountPage() {
             type="button"
             onClick={() => setLanguage("bn")}
             className={`rounded-md px-3 py-1 text-xs font-bold ${
-              language === "bn" ? "bg-[#0F0F0F] text-white" : "text-[#6B7280]"
+              language === "bn" ? "bg-[#22A84E] text-white" : "text-[#9CA3AF]"
             }`}
           >
             বাংলা
@@ -164,57 +164,57 @@ export default function AccountPage() {
       </div>
 
       {/* Clean Action List */}
-      <div className="chess-panel divide-y divide-[#E5E7EB] overflow-hidden rounded-xl">
+      <div className="chess-panel divide-y divide-[#32363F] overflow-hidden rounded-xl">
         <Link
           href="/library"
-          className="flex min-h-[52px] items-center justify-between px-4 text-sm font-semibold text-[#111827] hover:bg-white"
+          className="flex min-h-[52px] items-center justify-between px-4 text-sm font-semibold text-white hover:bg-[#2C3038]"
         >
           <span className="flex items-center gap-3">
-            <Receipt className="h-4 w-4 text-[#6B7280]" />
+            <Receipt className="h-4 w-4 text-[#9CA3AF]" />
             Purchase History & Receipts
           </span>
-          <ChevronRight className="h-4 w-4 text-[#6B7280]" />
+          <ChevronRight className="h-4 w-4 text-[#9CA3AF]" />
         </Link>
 
         <Link
           href="/library"
-          className="flex min-h-[52px] items-center justify-between px-4 text-sm font-semibold text-[#111827] hover:bg-white"
+          className="flex min-h-[52px] items-center justify-between px-4 text-sm font-semibold text-white hover:bg-[#2C3038]"
         >
           <span className="flex items-center gap-3">
-            <BookOpen className="h-4 w-4 text-[#6B7280]" />
+            <BookOpen className="h-4 w-4 text-[#9CA3AF]" />
             Saved Free Guides
           </span>
-          <ChevronRight className="h-4 w-4 text-[#6B7280]" />
+          <ChevronRight className="h-4 w-4 text-[#9CA3AF]" />
         </Link>
 
         <button
           type="button"
           onClick={() => setSettingsOpen(true)}
-          className="flex min-h-[52px] w-full items-center justify-between px-4 text-left text-sm font-semibold text-[#111827] hover:bg-white"
+          className="flex min-h-[52px] w-full items-center justify-between px-4 text-left text-sm font-semibold text-white hover:bg-[#2C3038]"
         >
           <span className="flex items-center gap-3">
-            <SlidersHorizontal className="h-4 w-4 text-[#6B7280]" />
+            <SlidersHorizontal className="h-4 w-4 text-[#9CA3AF]" />
             Board, Pieces & Sound Theme
           </span>
-          <ChevronRight className="h-4 w-4 text-[#6B7280]" />
+          <ChevronRight className="h-4 w-4 text-[#9CA3AF]" />
         </button>
 
         <Link
           href="/coach"
-          className="flex min-h-[52px] items-center justify-between px-4 text-sm font-semibold text-[#111827] hover:bg-white"
+          className="flex min-h-[52px] items-center justify-between px-4 text-sm font-semibold text-white hover:bg-[#2C3038]"
         >
           <span className="flex items-center gap-3">
-            <MessageSquarePlus className="h-4 w-4 text-[#6B7280]" />
+            <MessageSquarePlus className="h-4 w-4 text-[#9CA3AF]" />
             Play With Teacher / Practice
           </span>
-          <ChevronRight className="h-4 w-4 text-[#6B7280]" />
+          <ChevronRight className="h-4 w-4 text-[#9CA3AF]" />
         </Link>
 
         {user && (
           <button
             type="button"
             onClick={() => signOut()}
-            className="flex min-h-[52px] w-full items-center justify-between px-4 text-left text-sm font-bold text-[#DC2626] hover:bg-[#FEF2F2]"
+            className="flex min-h-[52px] w-full items-center justify-between px-4 text-left text-sm font-bold text-[#F87171] hover:bg-[#7F1D1D]/30"
           >
             <span className="flex items-center gap-3">
               <LogOut className="h-4 w-4" />

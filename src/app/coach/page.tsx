@@ -14,6 +14,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { EditorialBoard } from "@/components/chess/EditorialBoard";
+import { triggerPostMatchRatingPrompt } from "@/components/layout/SiteRatingWidget";
 import { findBestMove } from "@/lib/chess-helpers";
 import { playChessSound, speakCoachLine } from "@/lib/sound-engine";
 import { useAcademyStore } from "@/lib/store";
@@ -51,6 +52,7 @@ export default function CoachGamePage() {
           : "Game Drawn!"
       );
       playChessSound("end", boardSettings.soundTheme, boardSettings.soundEnabled);
+      triggerPostMatchRatingPrompt();
       return;
     }
 
@@ -80,8 +82,9 @@ export default function CoachGamePage() {
             ? "Checkmate! Teacher won this round."
             : "Game Drawn!"
         );
+        triggerPostMatchRatingPrompt();
       }
-    }, 320);
+    }, 1000);
   };
 
   const handlePlayerMove = (from: string, to: string) => {
@@ -212,8 +215,8 @@ export default function CoachGamePage() {
             onClick={() => startNewGame("white")}
             className={`rounded-lg px-2.5 py-1.5 text-xs font-bold ${
               playerColor === "white"
-                ? "bg-[#15803D] text-white"
-                : "border border-[#E2E8F0] bg-white"
+                ? "bg-[#22A84E] text-white"
+                : "border border-[#32363F] bg-[#25282E] text-[#CBD5E1]"
             }`}
           >
             White
@@ -223,8 +226,8 @@ export default function CoachGamePage() {
             onClick={() => startNewGame("black")}
             className={`rounded-lg px-2.5 py-1.5 text-xs font-bold ${
               playerColor === "black"
-                ? "bg-[#15803D] text-white"
-                : "border border-[#E2E8F0] bg-white"
+                ? "bg-[#22A84E] text-white"
+                : "border border-[#32363F] bg-[#25282E] text-[#CBD5E1]"
             }`}
           >
             Black
@@ -240,22 +243,22 @@ export default function CoachGamePage() {
           <div
             className={`flex items-start gap-3 rounded-xl border p-3.5 sm:p-4 ${
               isBlunder
-                ? "border-[#FECACA] bg-[#FEF2F2]"
-                : "border-[#BBF7D0] bg-[#F0FDF4]"
+                ? "border-[#EF4444]/40 bg-[#7F1D1D]/25"
+                : "border-[#22A84E]/40 bg-[#25282E]"
             }`}
           >
             <div
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white ${
-                isBlunder ? "bg-[#DC2626]" : "bg-[#15803D]"
+                isBlunder ? "bg-[#DC2626]" : "bg-[#22A84E]"
               }`}
             >
               <GraduationCap className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#64748B]">
+              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#9CA3AF]">
                 {language === "bn" ? "টিচার বলছেন" : "Chess Teacher"}
               </p>
-              <p className="mt-0.5 text-base font-bold leading-snug text-[#0F172A] sm:text-lg">
+              <p className="mt-0.5 text-base font-extrabold leading-snug text-white sm:text-lg">
                 {gameOverText || coachMessage[language]}
               </p>
             </div>
@@ -279,7 +282,7 @@ export default function CoachGamePage() {
             <button
               type="button"
               onClick={showHint}
-              className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-bold text-[#0F172A] hover:border-[#15803D]"
+              className="btn-chess-dark flex h-11 items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold"
             >
               <Lightbulb className="h-4 w-4 text-[#F59E0B]" />
               <span>Hint</span>
@@ -287,7 +290,7 @@ export default function CoachGamePage() {
             <button
               type="button"
               onClick={handleUndo}
-              className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-bold text-[#0F172A] hover:border-[#15803D]"
+              className="btn-chess-dark flex h-11 items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold"
             >
               <Undo2 className="h-4 w-4" />
               <span>Undo</span>
@@ -297,12 +300,12 @@ export default function CoachGamePage() {
               onClick={() =>
                 updateBoardSettings({ voiceEnabled: !boardSettings.voiceEnabled })
               }
-              className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-bold text-[#0F172A] hover:border-[#15803D]"
+              className="btn-chess-dark flex h-11 items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold"
             >
               {boardSettings.voiceEnabled ? (
-                <Volume2 className="h-4 w-4 text-[#15803D]" />
+                <Volume2 className="h-4 w-4 text-[#4ADE80]" />
               ) : (
-                <VolumeX className="h-4 w-4 text-[#64748B]" />
+                <VolumeX className="h-4 w-4 text-[#9CA3AF]" />
               )}
               <span>Voice</span>
             </button>

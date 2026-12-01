@@ -5,6 +5,7 @@ import {
   Plus_Jakarta_Sans,
   Space_Grotesk,
 } from "next/font/google";
+import { DesktopSidebar } from "@/components/layout/DesktopSidebar";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Navbar } from "@/components/layout/Navbar";
 import { PromoBanner } from "@/components/layout/PromoBanner";
@@ -55,15 +56,18 @@ export default function RootLayout({
     >
       <body className="min-h-screen bg-[#FFFFFF] text-[#111827] antialiased">
         <AcademyProviders>
-          <div className="flex min-h-screen flex-col">
-            <PromoBanner />
-            <Navbar />
-            <ToastBanner />
-            <main className="flex-1 pb-20 lg:pb-10">
-              {children}
-            </main>
-            <MobileBottomNav />
-            <SiteRatingWidget />
+          <div className="flex min-h-screen">
+            <DesktopSidebar />
+            <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+              <PromoBanner />
+              <Navbar />
+              <ToastBanner />
+              <main className="flex-1 pb-20 md:pb-10">
+                {children}
+              </main>
+              <MobileBottomNav />
+              <SiteRatingWidget />
+            </div>
           </div>
         </AcademyProviders>
       </body>

@@ -4,8 +4,18 @@ import React, { useEffect, useState } from "react";
 import { CheckCircle2, Star, X } from "lucide-react";
 import { useAcademyStore } from "@/lib/store";
 
-const RATING_PROMPT_DELAY_MS = 150_000; // 2.5 minutes
 const RATING_SESSION_KEY = "cga_rating_prompted_v1";
+
+export function triggerPostMatchRatingPrompt() {
+  if (typeof window === "undefined") return;
+  try {
+    if (sessionStorage.getItem(RATING_SESSION_KEY)) return;
+    sessionStorage.setItem(RATING_SESSION_KEY, "1");
+    window.dispatchEvent(new CustomEvent("cga:open-rating"));
+  } catch {
+    // ignore
+  }
+}
 
 export function SiteRatingWidget() {
   const { language, showToast } = useAcademyStore();
@@ -16,16 +26,9 @@ export function SiteRatingWidget() {
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
-    try {
-      if (sessionStorage.getItem(RATING_SESSION_KEY)) return;
-      const timer = window.setTimeout(() => {
-        sessionStorage.setItem(RATING_SESSION_KEY, "1");
-        setOpen(true);
-      }, RATING_PROMPT_DELAY_MS);
-      return () => window.clearTimeout(timer);
-    } catch {
-      return undefined;
-    }
+    const handler = () => setOpen(true);
+    window.addEventListener("cga:open-rating", handler);
+    return () => window.removeEventListener("cga:open-rating", handler);
   }, []);
 
   const handleClose = () => {

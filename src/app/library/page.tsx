@@ -47,10 +47,10 @@ export default function LibraryVaultPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
       <div>
-        <h1 className="font-display text-2xl font-bold text-[#111827] sm:text-3xl">
+        <h1 className="font-display text-2xl font-extrabold text-white sm:text-3xl">
           {language === "bn" ? "আমার লাইব্রেরি" : "My Library"}
         </h1>
-        <p className="mt-1 text-xs text-[#6B7280]">
+        <p className="mt-1 text-sm text-[#9CA3AF]">
           {language === "bn"
             ? "আপনার কেনা ও ফ্রি গাইডগুলো যেকোনো সময় পড়ুন বা ডাউনলোড করুন।"
             : "Read online or download your PDFs anytime."}
@@ -58,12 +58,12 @@ export default function LibraryVaultPage() {
       </div>
 
       {/* Clean Filter Tabs */}
-      <div className="grid grid-cols-2 rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] p-1 text-xs font-bold">
+      <div className="grid grid-cols-2 rounded-xl border border-[#32363F] bg-[#25282E] p-1 text-xs font-bold">
         <button
           type="button"
           onClick={() => setTab("purchased")}
           className={`h-10 rounded-lg transition-colors ${
-            tab === "purchased" ? "bg-[#0F0F0F] text-white" : "text-[#6B7280]"
+            tab === "purchased" ? "bg-[#22A84E] text-white" : "text-[#9CA3AF]"
           }`}
         >
           Purchased ({purchasedItems.length})
@@ -72,7 +72,7 @@ export default function LibraryVaultPage() {
           type="button"
           onClick={() => setTab("free")}
           className={`h-10 rounded-lg transition-colors ${
-            tab === "free" ? "bg-[#0F0F0F] text-white" : "text-[#6B7280]"
+            tab === "free" ? "bg-[#22A84E] text-white" : "text-[#9CA3AF]"
           }`}
         >
           Free Downloads ({freeItems.length})
@@ -83,8 +83,8 @@ export default function LibraryVaultPage() {
       <div className="space-y-3">
         {activeItems.length === 0 ? (
           <div className="chess-panel rounded-xl p-6 text-center">
-            <BookOpen className="mx-auto h-7 w-7 text-[#6B7280]" />
-            <p className="mt-2 text-sm font-semibold text-[#111827]">
+            <BookOpen className="mx-auto h-7 w-7 text-[#9CA3AF]" />
+            <p className="mt-2 text-sm font-bold text-white">
               {language === "bn"
                 ? "এখনও কোনো PDF কেনা হয়নি।"
                 : "No purchased PDFs yet."}
@@ -106,10 +106,10 @@ export default function LibraryVaultPage() {
                     <CheckCircle2 className="h-3 w-3" />
                     Unlocked
                   </span>
-                  <h2 className="font-display mt-1.5 text-base font-bold text-[#111827]">
+                  <h2 className="font-display mt-1.5 text-base font-extrabold text-white">
                     {pdf.title[language]}
                   </h2>
-                  <p className="text-xs text-[#6B7280]">
+                  <p className="text-xs text-[#9CA3AF]">
                     {pdf.pageCount} Pages • {pdf.fileSizeLabel}
                   </p>
                 </div>
@@ -119,7 +119,7 @@ export default function LibraryVaultPage() {
                 <button
                   type="button"
                   onClick={() => setReaderPdf(pdf)}
-                  className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-bold text-[#0F172A] hover:border-[#15803D]"
+                  className="btn-chess-dark flex h-11 items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold"
                 >
                   <Eye className="h-4 w-4" />
                   <span>Read Online</span>
@@ -127,7 +127,7 @@ export default function LibraryVaultPage() {
                 <a
                   href={getPdfUrl(pdf)}
                   download
-                  className="btn-chess-primary flex h-11 items-center justify-center gap-1.5 rounded-xl text-xs font-bold"
+                  className="btn-chess-primary flex h-11 items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold"
                 >
                   <Download className="h-4 w-4" />
                   <span>Download PDF</span>
@@ -135,7 +135,7 @@ export default function LibraryVaultPage() {
                 {pdf.linkedDrillSlug && (
                   <Link
                     href={`/practice/${pdf.linkedDrillSlug}`}
-                    className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#15803D] bg-[#F0FDF4] text-xs font-bold text-[#15803D] hover:bg-[#DCFCE7]"
+                    className="btn-chess-dark flex h-11 items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold text-[#4ADE80]"
                   >
                     <Swords className="h-4 w-4" />
                     <span>Practice Moves</span>
@@ -149,13 +149,13 @@ export default function LibraryVaultPage() {
 
       {/* Locked Upsell Strip */}
       {lockedItems.length > 0 && (
-        <div className="rounded-xl border border-[#F59E0B]/40 bg-[#FEF3C7]/45 p-4">
+        <div className="rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-4">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div>
-              <p className="text-xs font-bold text-[#B45309]">
+              <p className="text-xs font-bold text-[#FBBF24]">
                 Complete your repertoire
               </p>
-              <p className="text-sm font-bold text-[#111827]">
+              <p className="text-sm font-extrabold text-white">
                 Bundle 3 Gambits for ₹119
               </p>
             </div>

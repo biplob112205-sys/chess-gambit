@@ -59,10 +59,10 @@ export default function LearnCoursePage({
     return (
       <div className="mx-auto max-w-lg px-4 py-12">
         <div className="chess-panel space-y-4 rounded-2xl p-6 text-center">
-          <h1 className="font-display text-2xl font-bold text-[#181715]">
+          <h1 className="font-display text-2xl font-extrabold text-white">
             {course.title[language]}
           </h1>
-          <p className="text-sm text-[#4A4741]">{course.tagline[language]}</p>
+          <p className="text-sm text-[#9CA3AF]">{course.tagline[language]}</p>
           <span className="inline-block rounded-full bg-[#0F766E] px-4 py-1 font-mono-code text-lg font-bold text-white">
             ₹{course.priceInr}
           </span>
@@ -97,8 +97,8 @@ export default function LearnCoursePage({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
-      <div className="flex items-center justify-between text-xs font-bold text-[#706B61]">
-        <Link href="/dashboard" className="inline-flex items-center gap-1 hover:text-[#181715]">
+      <div className="flex items-center justify-between text-xs font-bold text-[#9CA3AF]">
+        <Link href="/dashboard" className="inline-flex items-center gap-1 hover:text-white">
           <ArrowLeft className="h-3.5 w-3.5" />
           Academy
         </Link>
@@ -122,20 +122,20 @@ export default function LearnCoursePage({
         </div>
 
         <div className="chess-panel space-y-4 rounded-2xl p-5 lg:col-span-6">
-          <h1 className="font-display text-xl font-bold text-[#181715] sm:text-2xl">
+          <h1 className="font-display text-xl font-extrabold text-white sm:text-2xl">
             {step.title[language]}
           </h1>
-          <p className="text-sm leading-relaxed text-[#4A4741]">
+          <p className="text-sm leading-relaxed text-[#CBD5E1]">
             {step.explanation[language]}
           </p>
 
           {step.interactivePrompt && (
-            <div className="rounded-xl border border-[#E5E2DA] bg-[#FAF8F3] p-4">
-              <p className="text-xs font-bold text-[#181715]">
+            <div className="rounded-xl border border-[#32363F] bg-[#1F2228] p-4">
+              <p className="text-xs font-bold text-white">
                 {step.interactivePrompt.question[language]}
               </p>
               {promptSolved ? (
-                <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[#0F766E]">
+                <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[#4ADE80]">
                   <CheckCircle2 className="h-4 w-4" />
                   {step.interactivePrompt.successMessage[language]}
                 </p>
@@ -143,7 +143,7 @@ export default function LearnCoursePage({
                 <button
                   type="button"
                   onClick={() => setShowHint((h) => !h)}
-                  className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#B45309]"
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#FBBF24]"
                 >
                   <HelpCircle className="h-3.5 w-3.5" />
                   {showHint ? step.interactivePrompt.hint[language] : "Show Hint"}
@@ -161,7 +161,7 @@ export default function LearnCoursePage({
                 setPromptSolved(false);
                 setShowHint(false);
               }}
-              className="h-10 rounded-xl border border-[#E5E2DA] px-4 text-xs font-bold text-[#181715] disabled:opacity-40"
+              className="btn-chess-dark h-10 rounded-xl px-4 text-xs font-bold disabled:opacity-40"
             >
               Prev
             </button>

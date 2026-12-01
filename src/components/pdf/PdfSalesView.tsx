@@ -135,7 +135,7 @@ export function PdfSalesView({ pdf }: { pdf: PdfPlaybook }) {
       <div className="flex items-center justify-between gap-2">
         <Link
           href="/"
-          className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-xs font-bold text-[#0F172A]"
+          className="btn-chess-dark inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-xs font-bold"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>{language === "bn" ? "স্টোর" : "Back"}</span>
@@ -144,7 +144,7 @@ export function PdfSalesView({ pdf }: { pdf: PdfPlaybook }) {
         <button
           type="button"
           onClick={handleShare}
-          className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-xs font-bold text-[#0F172A]"
+          className="btn-chess-dark inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-xs font-bold"
         >
           <Share2 className="h-4 w-4" />
           <span>{language === "bn" ? "শেয়ার" : "Share"}</span>
@@ -155,12 +155,12 @@ export function PdfSalesView({ pdf }: { pdf: PdfPlaybook }) {
         {/* Interactive Move-by-Move Trap Viewer */}
         <div className="chess-panel rounded-xl p-4 lg:col-span-6">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[#0F172A]">
+            <span className="text-xs font-extrabold text-white">
               {language === "bn"
                 ? "চাল বাই চাল ইন্টারঅ্যাক্টিভ প্রিভিউ"
                 : "Move-by-Move Interactive Preview"}
             </span>
-            <span className="rounded-md bg-[#DCFCE7] px-2 py-0.5 font-mono-code text-[11px] font-bold text-[#15803D]">
+            <span className="rounded-md bg-[#22A84E]/20 px-2 py-0.5 font-mono-code text-[11px] font-bold text-[#4ADE80]">
               Move {Math.ceil(ply / 2)} / {Math.ceil(maxPly / 2)}
             </span>
           </div>
@@ -176,8 +176,8 @@ export function PdfSalesView({ pdf }: { pdf: PdfPlaybook }) {
           />
 
           {/* Move Explanation Box */}
-          <div className="mt-3 rounded-lg border border-[#E2E8F0] bg-white p-3">
-            <p className="text-xs font-semibold leading-relaxed text-[#0F172A]">
+          <div className="mt-3 rounded-lg border border-[#32363F] bg-[#1F2228] p-3">
+            <p className="text-xs font-semibold leading-relaxed text-[#E5E7EB]">
               {moveNote ||
                 (lastMove
                   ? `${Math.ceil(ply / 2)}${ply % 2 === 1 ? "." : "..."} ${lastMove.san} — ${pdf.tagline[language]}`
@@ -193,7 +193,7 @@ export function PdfSalesView({ pdf }: { pdf: PdfPlaybook }) {
                   type="button"
                   disabled={ply <= 0}
                   onClick={() => stepToPly(ply - 1)}
-                  className="inline-flex h-10 flex-1 items-center justify-center gap-1 rounded-lg border border-[#E2E8F0] bg-white text-xs font-bold text-[#0F172A] disabled:opacity-40"
+                  className="btn-chess-dark inline-flex h-10 flex-1 items-center justify-center gap-1 rounded-lg text-xs font-bold disabled:opacity-40"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   Prev
@@ -222,7 +222,7 @@ export function PdfSalesView({ pdf }: { pdf: PdfPlaybook }) {
                   type="button"
                   disabled={ply >= maxPly}
                   onClick={() => stepToPly(ply + 1)}
-                  className="inline-flex h-10 flex-1 items-center justify-center gap-1 rounded-lg border border-[#E2E8F0] bg-white text-xs font-bold text-[#0F172A] disabled:opacity-40"
+                  className="btn-chess-dark inline-flex h-10 flex-1 items-center justify-center gap-1 rounded-lg text-xs font-bold disabled:opacity-40"
                 >
                   Next
                   <ChevronRight className="h-4 w-4" />
@@ -241,8 +241,8 @@ export function PdfSalesView({ pdf }: { pdf: PdfPlaybook }) {
                       onClick={() => stepToPly(targetPly)}
                       className={`rounded-md px-2 py-1 font-mono-code text-[11px] font-bold transition-colors ${
                         active
-                          ? "bg-[#15803D] text-white"
-                          : "border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#15803D]"
+                          ? "bg-[#22A84E] text-white"
+                          : "border border-[#32363F] bg-[#1F2228] text-[#CBD5E1] hover:border-[#22A84E]"
                       }`}
                     >
                       {i % 2 === 0 ? `${Math.floor(i / 2) + 1}.` : ""}
@@ -258,30 +258,30 @@ export function PdfSalesView({ pdf }: { pdf: PdfPlaybook }) {
         {/* Product Details & Included Board Practice Trial */}
         <div className="space-y-5 lg:col-span-6">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-[#FEF3C7] px-2.5 py-1 text-[11px] font-bold text-[#B45309]">
+            <span className="rounded-md bg-[#F59E0B]/20 px-2.5 py-1 text-[11px] font-bold text-[#FBBF24]">
               {pdf.badge}
             </span>
-            <span className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-bold text-[#0F172A]">
+            <span className="rounded-md border border-[#32363F] bg-[#25282E] px-2.5 py-1 text-[11px] font-bold text-[#E5E7EB]">
               {pdf.difficulty}
             </span>
           </div>
 
-          <h1 className="font-display text-2xl font-bold leading-tight text-[#0F172A] sm:text-3xl">
+          <h1 className="font-display text-2xl font-extrabold leading-tight text-white sm:text-3xl">
             {pdf.title[language]}
           </h1>
 
-          <p className="text-sm leading-relaxed text-[#64748B] sm:text-base">
+          <p className="text-sm leading-relaxed text-[#9CA3AF] sm:text-base">
             {pdf.tagline[language]}
           </p>
 
           <div className="chess-panel space-y-3 rounded-xl p-4">
-            <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-[#0F172A]">
+            <h2 className="text-xs font-extrabold uppercase tracking-[0.12em] text-white">
               {language === "bn" ? "ভেতরে যা থাকছে" : "What's Inside"}
             </h2>
-            <ul className="space-y-2.5 text-sm font-medium text-[#0F172A]">
+            <ul className="space-y-2.5 text-sm font-medium text-[#E5E7EB]">
               {pdf.whatsInside.map((bullet, idx) => (
                 <li key={idx} className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#4ADE80]" />
                   <span>{bullet[language]}</span>
                 </li>
               ))}

@@ -2,11 +2,26 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Download, LockOpen, Swords } from "lucide-react";
+import {
+  BookOpen,
+  Download,
+  Flame,
+  FolderDown,
+  GraduationCap,
+  LockOpen,
+  Play,
+  Puzzle,
+  Swords,
+  User,
+} from "lucide-react";
 import { AuthGateModal } from "@/components/auth/AuthGateModal";
 import { CheckoutModal } from "@/components/checkout/CheckoutModal";
 import { EditorialBoard } from "@/components/chess/EditorialBoard";
-import { FREE_MINI_PDF, PDF_PLAYBOOKS } from "@/data/catalog";
+import {
+  FREE_MINI_PDF,
+  PDF_PLAYBOOKS,
+  PRACTICE_DRILLS,
+} from "@/data/catalog";
 import { useAcademyStore, useAuth } from "@/lib/store";
 import type { PdfPlaybook, UnlockableItem } from "@/types/academy";
 
@@ -21,9 +36,19 @@ const CATEGORIES = [
   "How to Think",
 ] as const;
 
+const QUICK_GAMBITS = [
+  { label: "Stafford", slug: "stafford-8-move-mate" },
+  { label: "Lasker", slug: "lasker-underpromotion-trap" },
+  { label: "Fried Liver", slug: "fried-liver-attack" },
+] as const;
+
 export default function StorefrontPage() {
-  const { language, isUnlocked } = useAcademyStore();
+  const { language, isUnlocked, practiceStreak, completedDrills } =
+    useAcademyStore();
   const { user } = useAuth();
+  const [selectedGambit, setSelectedGambit] = useState<string>(
+    QUICK_GAMBITS[0].slug
+  );
   const [activeCategory, setActiveCategory] =
     useState<(typeof CATEGORIES)[number]>("All");
   const [pendingItem, setPendingItem] = useState<UnlockableItem | null>(null);
@@ -59,181 +84,426 @@ export default function StorefrontPage() {
     }
   };
 
+  const staffordDrill = PRACTICE_DRILLS[0];
+  const laskerDrill = PRACTICE_DRILLS[1];
+  const friedLiverDrill = PRACTICE_DRILLS[4] || PRACTICE_DRILLS[2];
+  const streakCount = Math.max(1, practiceStreak);
+
   return (
-    <div className="bg-white">
-      {/* Sticky Horizontal Scrollable Category Pills */}
-      <div className="sticky top-14 z-30 border-b border-[#E5E7EB] bg-white/95 backdrop-blur-md">
-        <div className="no-scrollbar mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-4 py-2.5 sm:px-6">
-          {CATEGORIES.map((cat) => {
-            const active = activeCategory === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setActiveCategory(cat)}
-                className={`shrink-0 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors ${
-                  active
-                    ? "bg-[#15803D] text-white"
-                    : "border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] hover:border-[#15803D]"
-                }`}
-              >
-                {cat}
-              </button>
-            );
-          })}
+    <div className="min-h-screen bg-[#1D1F24] text-white">
+      <div className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-6">
+        {/* Top Player Profile + Streak Header */}
+        <div className="flex items-center justify-between gap-3">
+          <Link
+            href={user ? "/account" : "/login"}
+            className="flex min-w-0 items-center gap-3 rounded-xl py-1 pr-2 transition hover:opacity-90"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2E323B] text-base font-extrabold text-[#22A84E]">
+              {user ? (
+                user.name.charAt(0).toUpperCase()
+              ) : (
+                <User className="h-5 w-5 text-[#9CA3AF]" />
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="font-display truncate text-lg font-extrabold text-white sm:text-xl">
+                {user
+                  ? user.name
+                  : language === "bn"
+                    ? "গেস্ট প্লেয়ার"
+                    : "Guest Player"}
+              </span>
+              <span className="rounded-md bg-[#2A2E36] px-2 py-0.5 text-xs font-bold text-[#CBD5E1]">
+                🇮🇳
+              </span>
+            </div>
+          </Link>
+
+          <div className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#25282E] px-3.5 py-2 text-sm font-extrabold text-white sm:text-base">
+            <Flame className="h-5 w-5 text-[#F59E0B]" />
+            <span>
+              {streakCount} {language === "bn" ? "দিনের স্ট্রিক" : "Day Streak"}
+            </span>
+          </div>
         </div>
-      </div>
 
-      <div className="mx-auto max-w-6xl space-y-5 px-4 pt-4 sm:space-y-6 sm:px-6 sm:pt-6">
-        {/* Featured Video-Linked Slim Banner (Direct Reel Context) */}
-        <Link
-          href="/pdf/lasker-trap-guide"
-          className="flex items-center justify-between gap-3 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-3 transition-colors hover:bg-[#DCFCE7]/60"
-        >
-          <p className="text-sm font-semibold text-[#0F172A]">
-            {language === "bn"
-              ? "ল্যাস্কার ট্র্যাপ রিল দেখেছেন? চাল বাই চাল PDF নিন"
-              : "Just watched the Lasker Trap Reel? Get the exact move-by-move PDF"}
-          </p>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#15803D] px-3 py-1.5 font-mono-code text-xs font-bold text-white">
-            ₹49 <ArrowRight className="h-3.5 w-3.5" />
-          </span>
-        </Link>
+        {/* Clear Value Strip: Why you're here & how to buy ₹49 Gambit PDFs */}
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#22A84E]/40 bg-[#22A84E]/10 px-4 py-3.5 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-sm font-extrabold text-white sm:text-base">
+              {language === "bn"
+                ? "রিয়েল থেকে এসেছেন? ₹৪৯-এ স্টেপ-বাই-স্টেপ গ্যাম্বিট PDF কিনুন ও ফ্রি ড্রিল করুন"
+                : "Get ₹49 Step-by-Step Visual Gambit PDFs — Instant UPI Unlock + Free Board Drills"}
+            </p>
+            <p className="mt-0.5 text-xs text-[#CBD5E1]">
+              {language === "bn"
+                ? "প্রতিটি PDF-এর সাথে পাচ্ছেন অ্যারো ডায়াগ্রাম, PGN এবং আনলিমিটেড প্র্যাকটিস ড্রিল।"
+                : "Every playbook includes arrow diagrams, PGN files, and unlimited interactive drills."}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              href="/pdf/stafford-gambit-traps"
+              className="btn-chess-dark inline-flex h-10 items-center rounded-xl px-3.5 text-xs font-extrabold"
+            >
+              {language === "bn" ? "ফ্রি স্যাম্পল" : "Free Sample"}
+            </Link>
+            <Link
+              href="/pdf"
+              className="btn-chess-3d inline-flex h-10 items-center rounded-xl px-4 text-xs font-extrabold"
+            >
+              {language === "bn" ? "₹৪৯ PDF কিনুন" : "Buy ₹49 PDFs"}
+            </Link>
+          </div>
+        </div>
 
-        {/* Product Grid: 1-col compact on narrow mobile, 2-col on sm+, 3-col on lg+ */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredItems.map((pdf) => {
-            const unlocked = Boolean(pdf.isFreeDemo) || isUnlocked(pdf.id);
-            const isFree = Boolean(pdf.isFreeDemo) || pdf.priceInr === 0;
+        {/* 4-Column Chess.com-Inspired Gambit Hub Card */}
+        <div className="grid grid-cols-1 gap-4 rounded-2xl border border-[#2F333B] bg-[#25282E] p-4 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Column 1: Big Bold Action Panel */}
+          <div className="flex flex-col justify-between space-y-3">
+            <div className="space-y-3">
+              <h2 className="font-display text-lg font-extrabold text-white">
+                {language === "bn" ? "দ্রুত গ্যাম্বিট ড্রিল" : "Quick Gambit"}
+              </h2>
 
-            return (
-              <div
-                key={pdf.id}
-                className="chess-panel flex flex-col justify-between rounded-xl p-4"
-              >
-                <div>
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <span className="rounded-md border border-[#E5E7EB] bg-white px-2 py-0.5 text-[11px] font-bold text-[#111827]">
-                      {pdf.category}
-                    </span>
-                    <span
-                      className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${
-                        isFree
-                          ? "bg-[#DCFCE7] text-[#15803D]"
-                          : "bg-[#FEF3C7] text-[#B45309]"
+              {/* 3 Gambit Selector Pills */}
+              <div className="grid grid-cols-3 gap-2">
+                {QUICK_GAMBITS.map((g) => {
+                  const active = selectedGambit === g.slug;
+                  return (
+                    <button
+                      key={g.slug}
+                      type="button"
+                      onClick={() => setSelectedGambit(g.slug)}
+                      className={`rounded-xl border px-2 py-2.5 text-xs font-extrabold transition ${
+                        active
+                          ? "border-[#22A84E] bg-[#31353E] text-white"
+                          : "border-[#32363F] bg-[#2A2E36] text-[#9CA3AF] hover:text-white"
                       }`}
                     >
-                      {pdf.badge}
-                    </span>
-                  </div>
+                      {g.label}
+                    </button>
+                  );
+                })}
+              </div>
 
-                  <Link href={`/pdf/${pdf.slug}`} className="block">
-                    <div className="mx-auto max-w-[220px]">
+              {/* Big Chunky 3D Start Drill Button */}
+              <Link
+                href={`/practice/${selectedGambit}`}
+                className="btn-chess-3d flex h-12 w-full items-center justify-center gap-2 rounded-xl text-base font-extrabold"
+              >
+                <Play className="h-4 w-4 fill-current" />
+                <span>{language === "bn" ? "স্টার্ট ড্রিল" : "Start Drill"}</span>
+              </Link>
+            </div>
+
+            {/* 4 Chunky Action Buttons */}
+            <div className="grid grid-cols-1 gap-2 pt-1">
+              <Link
+                href="/practice"
+                className="btn-chess-dark flex h-11 items-center justify-center gap-2.5 rounded-xl px-3 text-[14px] font-bold"
+              >
+                <Swords className="h-4 w-4 text-[#22A84E]" />
+                <span>{language === "bn" ? "গ্যাম্বিট ড্রিলস" : "Play Gambits"}</span>
+              </Link>
+              <Link
+                href="/coach"
+                className="btn-chess-dark flex h-11 items-center justify-center gap-2.5 rounded-xl px-3 text-[14px] font-bold"
+              >
+                <GraduationCap className="h-4 w-4 text-[#38BDF8]" />
+                <span>{language === "bn" ? "প্লে কোচ" : "Play Teacher"}</span>
+              </Link>
+              <Link
+                href="/pdf"
+                className="btn-chess-dark flex h-11 items-center justify-center gap-2.5 rounded-xl px-3 text-[14px] font-bold"
+              >
+                <BookOpen className="h-4 w-4 text-[#F59E0B]" />
+                <span>{language === "bn" ? "₹৪৯ গ্যাম্বিট PDF" : "₹49 Playbooks"}</span>
+              </Link>
+              <Link
+                href="/library"
+                className="btn-chess-dark flex h-11 items-center justify-center gap-2.5 rounded-xl px-3 text-[14px] font-bold"
+              >
+                <FolderDown className="h-4 w-4 text-[#A78BFA]" />
+                <span>{language === "bn" ? "আমার লাইব্রেরি" : "My Library"}</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Column 2: Solve Drill Card */}
+          <div className="flex flex-col justify-between rounded-xl bg-[#1F2228] p-3">
+            <div className="overflow-hidden rounded-lg">
+              <EditorialBoard
+                id="hub-stafford-drill"
+                fen={staffordDrill.startFen}
+                orientation={staffordDrill.orientation}
+                arrows={staffordDrill.moves[0]?.arrows}
+                interactive={false}
+              />
+            </div>
+            <div className="mt-3 space-y-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#22A84E]/15">
+                  <Puzzle className="h-5 w-5 text-[#22A84E]" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-extrabold text-white">
+                    {language === "bn"
+                      ? "স্ট্যাফোর্ড ৮-চালের ট্র্যাপ"
+                      : "Stafford 8-Move Trap"}
+                  </p>
+                  <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#2E323B]">
+                    <div
+                      className="h-full rounded-full bg-[#22A84E]"
+                      style={{
+                        width: completedDrills.includes(staffordDrill.slug)
+                          ? "100%"
+                          : "35%",
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+              <Link
+                href={`/practice/${staffordDrill.slug}`}
+                className="btn-chess-dark flex h-10 w-full items-center justify-center rounded-xl text-sm font-extrabold"
+              >
+                {language === "bn" ? "ড্রিল সমাধান করুন" : "Solve Drill"}
+              </Link>
+            </div>
+          </div>
+
+          {/* Column 3: Lesson / Lasker Trap Card */}
+          <div className="flex flex-col justify-between rounded-xl bg-[#1F2228] p-3">
+            <div className="overflow-hidden rounded-lg">
+              <EditorialBoard
+                id="hub-lasker-lesson"
+                fen={laskerDrill.startFen}
+                orientation={laskerDrill.orientation}
+                arrows={laskerDrill.moves[0]?.arrows}
+                interactive={false}
+              />
+            </div>
+            <div className="mt-3 space-y-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#38BDF8]/15">
+                  <BookOpen className="h-5 w-5 text-[#38BDF8]" />
+                </div>
+                <p className="truncate text-[14px] font-extrabold text-white">
+                  {language === "bn"
+                    ? "ল্যাস্কার নাইট ট্র্যাপ"
+                    : "Albin Lasker Trap"}
+                </p>
+              </div>
+              <Link
+                href="/learn/lasker-trap-guide"
+                className="btn-chess-dark flex h-10 w-full items-center justify-center rounded-xl text-sm font-extrabold"
+              >
+                {language === "bn" ? "লেসন শুরু করুন" : "Start Lesson"}
+              </Link>
+            </div>
+          </div>
+
+          {/* Column 4: Play With Coach Card */}
+          <div className="flex flex-col justify-between rounded-xl bg-[#1F2228] p-3">
+            <div className="overflow-hidden rounded-lg">
+              <EditorialBoard
+                id="hub-coach-match"
+                fen={friedLiverDrill.startFen}
+                orientation={friedLiverDrill.orientation}
+                arrows={friedLiverDrill.moves[0]?.arrows}
+                interactive={false}
+              />
+            </div>
+            <div className="mt-3 space-y-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F59E0B]/15">
+                  <GraduationCap className="h-5 w-5 text-[#F59E0B]" />
+                </div>
+                <p className="truncate text-[14px] font-extrabold text-white">
+                  {language === "bn" ? "বনাম কোচ বিপ্লব" : "vs Coach Biplob"}
+                </p>
+              </div>
+              <Link
+                href="/coach"
+                className="btn-chess-dark flex h-10 w-full items-center justify-center rounded-xl text-sm font-extrabold"
+              >
+                {language === "bn" ? "টিচার ম্যাচ খেলুন" : "Play Coach"}
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* Clean Ad-Free ₹49 Gambit PDFs & Free Samples Section (Unified Dark Theme) */}
+        <div className="space-y-4 pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-xl font-extrabold text-white sm:text-2xl">
+              {language === "bn"
+                ? "₹৪৯ গ্যাম্বিট PDF ও ফ্রি স্যাম্পল"
+                : "₹49 Gambit PDFs & Free Samples"}
+            </h2>
+            <Link
+              href="/pdf"
+              className="text-sm font-bold text-[#22A84E] hover:underline"
+            >
+              {language === "bn" ? "সব দেখুন →" : "View All →"}
+            </Link>
+          </div>
+
+          {/* Category Filter Pills */}
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+            {CATEGORIES.map((cat) => {
+              const active = activeCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setActiveCategory(cat)}
+                  className={`shrink-0 rounded-xl px-4 py-2 text-xs font-extrabold transition-colors ${
+                    active
+                      ? "bg-[#22A84E] text-white"
+                      : "border border-[#32363F] bg-[#25282E] text-[#CBD5E1] hover:border-[#22A84E] hover:text-white"
+                  }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Product Grid */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredItems.map((pdf) => {
+              const unlocked = Boolean(pdf.isFreeDemo) || isUnlocked(pdf.id);
+              const isFree = Boolean(pdf.isFreeDemo) || pdf.priceInr === 0;
+
+              return (
+                <div
+                  key={pdf.id}
+                  className="flex flex-col justify-between rounded-2xl border border-[#2F333B] bg-[#25282E] p-4"
+                >
+                  <div>
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <span className="rounded-lg border border-[#363B45] bg-[#1F2228] px-2.5 py-1 text-[11px] font-bold text-[#E5E7EB]">
+                        {pdf.category}
+                      </span>
+                      <span
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold ${
+                          isFree
+                            ? "bg-[#22A84E]/20 text-[#4ADE80]"
+                            : "bg-[#F59E0B]/20 text-[#FBBF24]"
+                        }`}
+                      >
+                        {pdf.badge}
+                      </span>
+                    </div>
+
+                    <Link href={`/pdf/${pdf.slug}`} className="block">
                       <EditorialBoard
                         id={`store-${pdf.slug}`}
                         fen={pdf.coverFen}
                         orientation={pdf.coverOrientation}
                         arrows={pdf.coverArrows}
-                        hideNotation
+                        interactive={false}
                       />
+                    </Link>
+
+                    <Link href={`/pdf/${pdf.slug}`} className="mt-3 block">
+                      <h3 className="font-display text-lg font-extrabold text-white hover:text-[#4ADE80]">
+                        {pdf.title[language]}
+                      </h3>
+                    </Link>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#9CA3AF]">
+                      {pdf.tagline[language]}
+                    </p>
+                  </div>
+
+                  {/* Clean Pricing Strip + Chunky 2-Button Action Row */}
+                  <div className="mt-4 space-y-3 border-t border-[#32363F] pt-3">
+                    <div className="flex items-center justify-between">
+                      {isFree ? (
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-mono-code text-xl font-extrabold text-[#4ADE80]">
+                            FREE
+                          </span>
+                          <span className="rounded-md bg-[#22A84E]/20 px-2 py-0.5 text-[11px] font-bold text-[#4ADE80]">
+                            100% Free
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-mono-code text-xl font-extrabold text-white">
+                            ₹{pdf.priceInr}
+                          </span>
+                          {pdf.originalPriceInr > pdf.priceInr && (
+                            <span className="font-mono-code text-xs text-[#6B7280] line-through">
+                              ₹{pdf.originalPriceInr}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {!isFree && pdf.originalPriceInr > pdf.priceInr && (
+                        <span className="rounded-md bg-[#22A84E]/20 px-2 py-0.5 text-[11px] font-bold text-[#4ADE80]">
+                          Save{" "}
+                          {Math.round(
+                            ((pdf.originalPriceInr - pdf.priceInr) /
+                              pdf.originalPriceInr) *
+                              100
+                          )}
+                          %
+                        </span>
+                      )}
                     </div>
-                  </Link>
 
-                  <Link href={`/pdf/${pdf.slug}`} className="mt-3.5 block">
-                    <h2 className="font-display text-base font-bold leading-snug text-[#111827] hover:underline">
-                      {pdf.title[language]}
-                    </h2>
-                  </Link>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <Link
+                        href={`/practice/${
+                          pdf.linkedDrillSlug || "stafford-8-move-mate"
+                        }`}
+                        className="btn-chess-dark flex h-11 items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-extrabold"
+                      >
+                        <Swords className="h-4 w-4 text-[#4ADE80]" />
+                        <span>{language === "bn" ? "ড্রিল" : "Drill"}</span>
+                      </Link>
 
-                  <p className="mt-1 text-xs font-medium text-[#6B7280]">
-                    {pdf.pageCount} Pages • Visual Move-by-Move · {pdf.difficulty}
-                  </p>
+                      {isFree ? (
+                        <Link
+                          href={`/pdf/${pdf.slug}`}
+                          className="btn-chess-3d flex h-11 items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-extrabold"
+                        >
+                          <Download className="h-4 w-4" />
+                          <span>
+                            {language === "bn" ? "ফ্রি PDF" : "Free PDF"}
+                          </span>
+                        </Link>
+                      ) : unlocked ? (
+                        <Link
+                          href={`/pdf/${pdf.slug}`}
+                          className="btn-chess-3d flex h-11 items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-extrabold"
+                        >
+                          <Download className="h-4 w-4" />
+                          <span>
+                            {language === "bn" ? "ডাউনলোড" : "Download"}
+                          </span>
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleBuyClick(pdf)}
+                          className="btn-chess-3d flex h-11 items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-extrabold"
+                        >
+                          <LockOpen className="h-4 w-4 text-[#FEF08A]" />
+                          <span>
+                            {language === "bn" ? "PDF নিন" : "Get PDF"}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
-
-                {/* Clean Pricing Strip */}
-                <div className="mt-4 flex items-center justify-between border-t border-[#E2E8F0] pt-3">
-                  {isFree ? (
-                    <>
-                      <span className="font-mono-code text-xl font-bold text-[#15803D]">
-                        FREE
-                      </span>
-                      <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-bold text-[#15803D]">
-                        100% Free
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <div className="flex items-baseline gap-2">
-                        <span className="font-mono-code text-2xl font-bold tracking-tight text-[#0F172A]">
-                          ₹{pdf.priceInr}
-                        </span>
-                        <span className="font-mono-code text-xs text-[#94A3B8] line-through">
-                          ₹{pdf.originalPriceInr}
-                        </span>
-                      </div>
-                      <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-bold text-[#15803D]">
-                        Save{" "}
-                        {Math.round(
-                          ((pdf.originalPriceInr - pdf.priceInr) /
-                            pdf.originalPriceInr) *
-                            100
-                        )}
-                        %
-                      </span>
-                    </>
-                  )}
-                </div>
-
-                {/* Clean Two-Button Action Row */}
-                <div className="mt-3 grid grid-cols-2 gap-2.5">
-                  {pdf.linkedDrillSlug ? (
-                    <Link
-                      href={`/practice/${pdf.linkedDrillSlug}`}
-                      className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs font-bold text-[#0F172A] transition-colors hover:border-[#15803D] hover:text-[#15803D]"
-                    >
-                      <Swords className="h-4 w-4 shrink-0 text-[#15803D]" />
-                      <span>{language === "bn" ? "ড্রিল" : "Drill"}</span>
-                    </Link>
-                  ) : (
-                    <Link
-                      href={`/pdf/${pdf.slug}`}
-                      className="inline-flex h-11 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs font-bold text-[#0F172A]"
-                    >
-                      Preview
-                    </Link>
-                  )}
-
-                  {unlocked ? (
-                    <a
-                      href={pdf.pdfDownloadUrl}
-                      download
-                      className="btn-chess-primary inline-flex h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold"
-                    >
-                      <Download className="h-4 w-4 shrink-0" />
-                      <span>
-                        {isFree
-                          ? language === "bn"
-                            ? "ফ্রি PDF"
-                            : "Free PDF"
-                          : language === "bn"
-                            ? "ডাউনলোড"
-                            : "Download"}
-                      </span>
-                    </a>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleBuyClick(pdf)}
-                      className="btn-chess-primary inline-flex h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold"
-                    >
-                      <LockOpen className="h-3.5 w-3.5 shrink-0" />
-                      <span>{language === "bn" ? "PDF নিন" : "Get PDF"}</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -243,11 +513,13 @@ export default function StorefrontPage() {
         onAuthenticated={() => setCheckoutOpen(true)}
       />
 
-      <CheckoutModal
-        open={checkoutOpen}
-        onClose={() => setCheckoutOpen(false)}
-        item={pendingItem}
-      />
+      {pendingItem && (
+        <CheckoutModal
+          open={checkoutOpen}
+          onClose={() => setCheckoutOpen(false)}
+          item={pendingItem}
+        />
+      )}
     </div>
   );
 }

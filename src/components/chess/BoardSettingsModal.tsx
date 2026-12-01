@@ -19,6 +19,7 @@ const BOARD_THEMES = [
 ];
 
 const PIECE_SETS = [
+  "metal",
   "neo",
   "classic",
   "alpha",

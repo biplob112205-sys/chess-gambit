@@ -183,7 +183,7 @@ function getDefaultData(): AdminStoreData {
       instagramUrl: "https://instagram.com",
       whatsappUrl: "https://wa.me/919000000000",
       defaultBoardTheme: "metal",
-      defaultPieceSet: "neo",
+      defaultPieceSet: "metal",
       defaultSoundTheme: "beat",
       updatedAt: now,
     },

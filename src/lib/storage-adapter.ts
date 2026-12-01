@@ -7,7 +7,7 @@ import type {
 
 export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
   boardTheme: "metal",
-  pieceSet: "neo",
+  pieceSet: "metal",
   soundTheme: "beat",
   soundEnabled: true,
   showCoordinates: true,

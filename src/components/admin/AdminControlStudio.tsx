@@ -73,7 +73,7 @@ const BOARD_CHOICES = [
   "brown",
   "newspaper",
 ];
-const PIECE_CHOICES = ["neo", "classic", "alpha", "club", "wood", "modern"];
+const PIECE_CHOICES = ["metal", "neo", "classic", "alpha", "club", "wood", "modern"];
 const SOUND_CHOICES = ["beat", "nature", "newspaper", "space", "lolz", "silly"];
 
 export function AdminControlStudio() {

@@ -256,7 +256,7 @@ export function EditorialBoard({
                       alt={piece}
                       draggable={false}
                       style={glideStyle}
-                      className={`relative z-10 h-[86%] w-[86%] object-contain select-none transition-transform duration-150 ease-out ${
+                      className={`relative z-10 h-[86%] w-[86%] object-contain select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] transition-transform duration-150 ease-out ${
                         isGliding ? "chess-piece-glide" : ""
                       } ${
                         isBeingDragged

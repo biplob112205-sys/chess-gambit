@@ -182,7 +182,7 @@ function getDefaultData(): AdminStoreData {
       youtubeUrl: "https://youtube.com",
       instagramUrl: "https://instagram.com",
       whatsappUrl: "https://wa.me/919000000000",
-      defaultBoardTheme: "tournament",
+      defaultBoardTheme: "metal",
       defaultPieceSet: "neo",
       defaultSoundTheme: "beat",
       updatedAt: now,

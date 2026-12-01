@@ -50,10 +50,13 @@ export function CheckoutPanel({
   const [error, setError] = useState<string | null>(null);
 
   const fetchConfigAndOrder = useCallback(async () => {
-    const cfgRes = await fetch("/api/payment-config");
+    const cfgRes = await fetch("/api/payment-config", { cache: "no-store" });
     if (cfgRes.ok) {
       const cfgJson = (await cfgRes.json()) as { config: PaymentConfig };
       setConfig(cfgJson.config);
+      if (cfgJson.config?.qrImageDataUrl) {
+        setShowQr(true);
+      }
     }
     const uid = user?.id;
     const token = getAuthToken();
@@ -88,10 +91,15 @@ export function CheckoutPanel({
 
   useEffect(() => {
     let active = true;
-    fetch("/api/payment-config")
+    fetch("/api/payment-config", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((cfgJson: { config: PaymentConfig } | null) => {
-        if (active && cfgJson?.config) setConfig(cfgJson.config);
+        if (active && cfgJson?.config) {
+          setConfig(cfgJson.config);
+          if (cfgJson.config.qrImageDataUrl) {
+            setShowQr(true);
+          }
+        }
       })
       .catch(() => {});
 

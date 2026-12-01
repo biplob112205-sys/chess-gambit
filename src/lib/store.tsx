@@ -162,6 +162,39 @@ export function AcademyProviders({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  // Sync admin-configured default board/piece/sound theme from /api/cms
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.localStorage.getItem("cga_user_board_custom_v1")) return;
+    fetch("/api/cms", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (
+          d: {
+            site?: {
+              defaultBoardTheme?: string;
+              defaultPieceSet?: string;
+              defaultSoundTheme?: string;
+            };
+          } | null
+        ) => {
+          if (!d?.site) return;
+          const { defaultBoardTheme, defaultPieceSet, defaultSoundTheme } = d.site;
+          if (!defaultBoardTheme && !defaultPieceSet && !defaultSoundTheme) return;
+          updateClientSnapshot((prev) => ({
+            ...prev,
+            boardSettings: {
+              ...prev.boardSettings,
+              ...(defaultBoardTheme ? { boardTheme: defaultBoardTheme } : {}),
+              ...(defaultPieceSet ? { pieceSet: defaultPieceSet } : {}),
+              ...(defaultSoundTheme ? { soundTheme: defaultSoundTheme } : {}),
+            },
+          }));
+        }
+      )
+      .catch(() => {});
+  }, []);
+
   const applyAuthenticatedUser = (nextUser: UserAccount) => {
     const userState = defaultStoreAdapter.loadState(nextUser.id);
     updateClientSnapshot((prev) => ({

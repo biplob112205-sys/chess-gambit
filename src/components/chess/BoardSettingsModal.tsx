@@ -6,15 +6,15 @@ import { playChessSound } from "@/lib/sound-engine";
 import { useAcademyStore } from "@/lib/store";
 
 const BOARD_THEMES = [
+  "metal",
+  "walnut",
+  "dark_wood",
+  "burled_wood",
   "tournament",
   "green",
   "brown",
   "blue",
-  "walnut",
-  "dark_wood",
   "icy_sea",
-  "newspaper",
-  "sand",
   "stone",
 ];
 

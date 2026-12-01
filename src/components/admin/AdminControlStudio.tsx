@@ -62,13 +62,15 @@ interface AdminUserRow {
 }
 
 const BOARD_CHOICES = [
+  "metal",
+  "walnut",
+  "dark_wood",
+  "burled_wood",
+  "tournament",
   "green",
   "blue",
   "icy_sea",
-  "tournament",
-  "walnut",
   "brown",
-  "dark_wood",
   "newspaper",
 ];
 const PIECE_CHOICES = ["neo", "classic", "alpha", "club", "wood", "modern"];
@@ -282,20 +284,29 @@ export function AdminControlStudio() {
     }
   };
 
-  const savePaymentAndCoupons = async (nextCoupons = coupons) => {
-    if (!paymentConfig) return;
+  const savePaymentAndCoupons = async (
+    nextCoupons = coupons,
+    overrideConfig?: PaymentConfig
+  ) => {
+    const cfgToSave = overrideConfig || paymentConfig;
+    if (!cfgToSave) return;
     const res = await fetch("/api/payment-config", {
       method: "PUT",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...paymentConfig, coupons: nextCoupons }),
+      body: JSON.stringify({ ...cfgToSave, coupons: nextCoupons }),
     });
     if (res.ok) {
       const d = await res.json();
+      if (d.config) setPaymentConfig(d.config);
       setCoupons(d.coupons || nextCoupons);
-      showToast({ type: "success", title: "Payment & Coupons saved" });
+      showToast({ type: "success", title: "Payment & QR saved live!" });
     } else {
-      showToast({ type: "error", title: "Only Owner can edit UPI & Coupons" });
+      const errData = (await res.json().catch(() => ({}))) as { error?: string };
+      showToast({
+        type: "error",
+        title: errData.error || "Failed to save payment config",
+      });
     }
   };
 
@@ -977,7 +988,7 @@ export function AdminControlStudio() {
               className="h-20 w-full rounded-xl border border-[#E2E8F0] p-3 text-xs"
             />
             <label className="block text-xs font-bold text-[#475569]">
-              Upload QR Image
+              Upload QR Image (Auto-saves)
               <input
                 type="file"
                 accept="image/*"
@@ -986,18 +997,57 @@ export function AdminControlStudio() {
                   if (!file) return;
                   const reader = new FileReader();
                   reader.onload = () => {
-                    if (typeof reader.result === "string") {
-                      setPaymentConfig({
+                    if (typeof reader.result !== "string") return;
+                    const img = new Image();
+                    img.onload = () => {
+                      const maxDim = 420;
+                      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+                      const canvas = document.createElement("canvas");
+                      canvas.width = Math.max(1, Math.round(img.width * scale));
+                      canvas.height = Math.max(1, Math.round(img.height * scale));
+                      const ctx = canvas.getContext("2d");
+                      if (!ctx) return;
+                      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                      const compressed = canvas.toDataURL("image/png");
+                      const nextCfg = {
                         ...paymentConfig,
-                        qrImageDataUrl: reader.result,
-                      });
-                    }
+                        qrImageDataUrl: compressed,
+                      };
+                      setPaymentConfig(nextCfg);
+                      void savePaymentAndCoupons(coupons, nextCfg);
+                    };
+                    img.src = reader.result;
                   };
                   reader.readAsDataURL(file);
                 }}
                 className="mt-1 block w-full text-xs"
               />
             </label>
+            {paymentConfig.qrImageDataUrl && (
+              <div className="flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                <img
+                  src={paymentConfig.qrImageDataUrl}
+                  alt="Uploaded UPI QR Preview"
+                  className="h-24 w-24 rounded-lg border border-[#E2E8F0] bg-white object-contain p-1"
+                />
+                <div className="space-y-1.5">
+                  <p className="text-xs font-bold text-[#15803D]">
+                    QR Code Active on Checkout
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextCfg = { ...paymentConfig, qrImageDataUrl: null };
+                      setPaymentConfig(nextCfg);
+                      void savePaymentAndCoupons(coupons, nextCfg);
+                    }}
+                    className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-1 text-[11px] font-bold text-[#DC2626]"
+                  >
+                    Remove QR
+                  </button>
+                </div>
+              </div>
+            )}
             <button
               type="button"
               onClick={() => savePaymentAndCoupons(coupons)}
